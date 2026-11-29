@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Biên Bản Kiểm Tra Kỹ Thuật - Rạng Đông</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome cho icon giao diện điều khiển -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    /* =========================================================================
+       THIẾT LẬP CHUNG & TỐI ƯU KHỔ IN A4
+       ========================================================================= */
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: #eef2f6;
+      color: #1e293b;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Thanh cuộn gọn gàng cho giao diện làm việc */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Tờ giấy A4 mô phỏng trực tiếp */
+    .a4-sheet {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      color: #000000;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 9.8pt;
+      line-height: 1.28;
+      padding: 7mm 8mm;
+      margin: 0 auto;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+      position: relative;
+    }
+
+    /* Định dạng bảng biểu chuẩn biểu mẫu kỹ thuật */
+    .doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .doc-table td,
+    .doc-table th {
+      border: 0.75pt solid #000000;
+      padding: 2.3px 4px;
+      vertical-align: middle;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    /* Lưới mờ bên trong phần thông tin hành chính giống mẫu Excel xuất bản */
+    .meta-table td {
+      border: 0.5pt solid #d9e1f2;
+      padding: 2.2px 4px;
+      vertical-align: middle;
+    }
+
+    .meta-outer {
+      border: 0.8pt solid #000000;
+    }
+
+    /* Viền nhấn xanh dương nhạt phân tách khối như ảnh mẫu */
+    .section-divider-blue {
+      border-top: 1.4pt solid #1d4ed8;
+    }
+
+    /* Bảng chuẩn mẫu */
+    .std-table th {
+      font-weight: bold;
+      text-align: center;
+      background-color: #ffffff;
+      border: 0.8pt solid #000000;
+      padding: 3px 4px;
+    }
+    .std-table td {
+      border: 0.8pt solid #000000;
+      padding: 3px 5px;
+      vertical-align: middle;
+    }
+
+    /* Bảng số liệu đo lường 3.1, 3.2, 3.3 */
+    .meas-table th {
+      font-weight: normal;
+      text-align: center;
+      border: 0.75pt solid #000000;
+      padding: 2.5px 3px;
+      line-height: 1.2;
+    }
+    .meas-table td {
+      border: 0.75pt solid #000000;
+      padding: 2px 4px;
+      text-align: center;
+      height: 19px;
+    }
+
+    /* Lưới mờ khu vực chữ ký cuối trang */
+    .sign-grid td {
+      border: 0.5pt solid #e2e8f0;
+      padding: 3px 6px;
+    }
+
+    /* =========================================================================
+       QUY TẮC IN ẤN / XUẤT PDF (@media print)
+       ========================================================================= */
+    @page {
+      size: A4 portrait;
+      margin: 6mm;
+    }
+
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      /* Ẩn toàn bộ phần điều khiển, thanh công cụ, thông báo */
+      .no-print {
+        display: none !important;
+      }
+
+      /* Khung bao ngoài của preview tràn toàn trang in */
+      #app-layout,
+      #preview-pane {
+        display: block !important;
+        width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        overflow: visible !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        position: static !important;
+      }
+
+      .a4-sheet {
+        width: 100% !important;
+        min-height: auto !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        font-size: 9.2pt !important;
+        line-height: 1.22 !important;
+      }
+
+      /* Tránh ngắt dòng giữa chừng trong 1 hàng bảng hoặc vùng chữ ký */
+      tr, .avoid-break {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- THANH CÔNG CỤ TRÊN CÙNG (ẨN KHI IN) -->
+  <header class="no-print bg-slate-900 text-white px-4 py-2.5 shadow-md flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30">
+    <div class="flex items-center gap-3">
+      <div class="bg-red-600 text-white font-bold px-2.5 py-1 rounded text-sm tracking-wide shadow-sm">
+        RẠNG ĐÔNG
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold leading-tight">Hệ Thống Lập Biên Bản Kiểm Tra Kỹ Thuật</h1>
+        <p class="text-xs text-slate-300 hidden sm:block">Xưởng LED - Điện tử &amp; TBCS • Tự động tính sai số &amp; Xuất chuẩn A4</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button type="button" onclick="loadSamplePreset()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="Nạp lại dữ liệu mẫu UI 2012 (Số 207.26)">
+        <i class="fa-solid fa-rotate-left text-amber-400"></i>
+        <span>Nạp mẫu UI 2012</span>
+      </button>
+
+      <button type="button" onclick="saveToLocalStorage()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="Lưu cấu hình & dữ liệu hiện tại vào trình duyệt">
+        <i class="fa-solid fa-floppy-disk"></i>
+        <span>Lưu cấu hình</span>
+      </button>
+
+      <button type="button" onclick="clearMeasurementValues()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="Xóa trắng các cột giá trị đo để nhập đợt mới">
+        <i class="fa-solid fa-eraser"></i>
+        <span>Xóa số đo</span>
+      </button>
+
+      <button type="button" onclick="triggerPrint()" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow">
+        <i class="fa-solid fa-print"></i>
+        <span>In / Xuất PDF</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- HỘP THÔNG BÁO TRẠNG THÁI (THAY THẾ ALERT) -->
+  <div id="toast-box" class="no-print fixed bottom-4 right-4 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-2">
+    <div id="toast-content" class="bg-slate-800 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2">
+      <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+      <span id="toast-text">Đã lưu dữ liệu!</span>
+    </div>
+  </div>
+
+  <!-- BỐ CỤC CHÍNH 2 CỘT -->
+  <main id="app-layout" class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- =======================================================================
+         CỘT TRÁI: BẢNG ĐIỀU KHIỂN NHẬP LIỆU & CẤU HÌNH (ẨN KHI IN)
+         ======================================================================= -->
+    <section class="no-print w-full lg:w-[46%] xl:w-[44%] bg-white border-r border-slate-200 flex flex-col lg:h-[calc(100vh-52px)]">
+      <!-- Thanh điều hướng Tab -->
+      <div class="grid grid-cols-4 bg-slate-100 border-b border-slate-200 p-1 gap-1 text-xs sm:text-sm font-semibold">
+        <button type="button" onclick="switchTab('tab-info')" id="btn-tab-info" class="tab-btn py-2 px-2 rounded-lg bg-white text-blue-700 shadow-sm transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-file-lines"></i>
+          <span>1. Thiết bị</span>
+        </button>
+        <button type="button" onclick="switchTab('tab-std')" id="btn-tab-std" class="tab-btn py-2 px-2 rounded-lg text-slate-600 hover:bg-white/60 transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-sliders"></i>
+          <span>2. Chuẩn mẫu</span>
+        </button>
+        <button type="button" onclick="switchTab('tab-meas')" id="btn-tab-meas" class="tab-btn py-2 px-2 rounded-lg text-slate-600 hover:bg-white/60 transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-calculator"></i>
+          <span>3. Bảng đo</span>
+        </button>
+        <button type="button" onclick="switchTab('tab-sign')" id="btn-tab-sign" class="tab-btn py-2 px-2 rounded-lg text-slate-600 hover:bg-white/60 transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-signature"></i>
+          <span>4. Kết luận</span>
+        </button>
+      </div>
+
+      <!-- Nội dung cuộn của các Tab -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-5">
+
+        <!-- TAB 1: THÔNG TIN HÀNH CHÍNH & THIẾT BỊ -->
+        <div id="tab-info" class="tab-panel space-y-4">
+          <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-3">
+            <h2 class="text-sm font-bold text-blue-900 mb-2.5 flex items-center gap-2">
+              <i class="fa-solid fa-building"></i> Thông tin đầu trang &amp; Số biên bản
+            </h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Đơn vị trực thuộc (dưới logo)</label>
+                <input type="text" data-field="subUnit" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Số biên bản</label>
+                <input type="text" data-field="docNumber" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-3">
+            <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-microchip text-blue-600"></i> Thông tin thiết bị kiểm tra
+            </h2>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Tên thiết bị</label>
+                <input type="text" data-field="deviceName" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Ngày kiểm tra</label>
+                <input type="text" data-field="inspectDate" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Kiểu (Model)</label>
+                <input type="text" data-field="deviceModel" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Đơn vị kiểm tra</label>
+                <input type="text" data-field="inspectUnit" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Số hiệu / mã hiệu</label>
+                <input type="text" data-field="serialCode" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nơi kiểm tra</label>
+                <input type="text" data-field="inspectPlace" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Cơ sở sản xuất</label>
+                <input type="text" data-field="manufacturer" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Tình trạng thiết bị</label>
+                <input type="text" data-field="deviceCondition" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Điều kiện môi trường (nhiệt độ độ ẩm)</label>
+              <input type="text" data-field="environment" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Đặc tính kỹ thuật (mỗi ý 1 dòng)</label>
+              <textarea rows="3" data-field="techSpecs" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Đơn vị sử dụng</label>
+                <input type="text" data-field="usingUnit" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Phương pháp kiểm tra</label>
+                <input type="text" data-field="inspectMethod" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Phương tiện kiểm tra</label>
+              <input type="text" data-field="inspectEquipment" placeholder="(Để trống hoặc nhập tên phương tiện...)" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: DANH SÁCH CHUẨN MẪU -->
+        <div id="tab-std" class="tab-panel hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-bold text-slate-800">Danh sách thiết bị chuẩn mẫu</h2>
+              <p class="text-xs text-slate-500">Thêm hoặc chỉnh sửa thông tin chuẩn sử dụng để kiểm tra</p>
+            </div>
+            <button type="button" onclick="addStandardRow()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+              <i class="fa-solid fa-plus"></i> Thêm chuẩn mẫu
+            </button>
+          </div>
+
+          <div id="standards-editor-list" class="space-y-3">
+            <!-- Các thẻ chuẩn mẫu được render động bằng JS -->
+          </div>
+        </div>
+
+        <!-- TAB 3: KẾT QUẢ KIỂM TRA & BẢNG ĐO LƯỜNG TỰ ĐỘNG -->
+        <div id="tab-meas" class="tab-panel hidden space-y-4">
+          <!-- Kiểm tra cảm quan & chức năng -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">1. Kiểm tra bên ngoài</label>
+              <input type="text" data-field="externalCheck" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">2. Kiểm tra khả năng làm việc</label>
+              <input type="text" data-field="workingCheck" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+
+          <!-- Cấu hình quy tắc tính toán -->
+          <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-indigo-900 uppercase tracking-wide">
+                <i class="fa-solid fa-gears mr-1"></i> Quy tắc tính toán tự động
+              </span>
+              <span id="overall-eval-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                Đạt yêu cầu kỹ thuật
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+              <div class="bg-white rounded-lg p-2 border border-indigo-100">
+                <label class="font-semibold text-slate-700 block mb-1">Quy ước dấu Sai số Δ:</label>
+                <select id="delta-sign-mode" onchange="recalculateAllTables()" class="w-full rounded border border-slate-300 px-2 py-1 text-xs">
+                  <option value="dev_minus_std">Δ = Giá trị đo TB − Giá trị chuẩn mẫu</option>
+                  <option value="std_minus_dev">Δ = Giá trị chuẩn mẫu − Giá trị đo TB</option>
+                </select>
+              </div>
+
+              <div class="bg-white rounded-lg p-2 border border-indigo-100">
+                <label class="font-semibold text-slate-700 block mb-1">Sai số cho phép ±[Δ]:</label>
+                <div class="flex items-center gap-1.5">
+                  <select id="tolerance-mode" onchange="handleToleranceModeChange()" class="flex-1 rounded border border-slate-300 px-2 py-1 text-xs">
+                    <option value="manual">Sửa tay trực tiếp từng ô</option>
+                    <option value="auto_ui2012">Tự tính UI 2012: ±(0.4%rdg + 0.1%rng + 1dgt)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- BẢNG 1: ĐIỆN ÁP -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-sm">
+            <div class="bg-slate-100 px-3 py-2 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-slate-800">3.1 Kiểm tra sai số hiển thị đo điện áp (Bảng 1)</h3>
+              </div>
+              <button type="button" onclick="addMeasRow('voltage')" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
+                <i class="fa-solid fa-plus"></i> Thêm điểm
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                  <tr>
+                    <th class="p-1.5 text-center">Điểm KT (V)</th>
+                    <th class="p-1.5 text-center">Đo UI2012 (V)</th>
+                    <th class="p-1.5 text-center">Chuẩn PF2010 (V)</th>
+                    <th class="p-1.5 text-center">Δ (V)</th>
+                    <th class="p-1.5 text-center">±[Δ] (V)</th>
+                    <th class="p-1.5 text-center">-Δ (V)</th>
+                    <th class="p-1.5 text-center w-8"></th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-editor-voltage" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- BẢNG 2: DÒNG ĐIỆN -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-sm">
+            <div class="bg-slate-100 px-3 py-2 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-slate-800">3.2 Kiểm tra sai số hiển thị đo dòng điện (Bảng 2)</h3>
+              </div>
+              <button type="button" onclick="addMeasRow('current')" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">
+                <i class="fa-solid fa-plus"></i> Thêm điểm
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                  <tr>
+                    <th class="p-1.5 text-center">Thanh đo (A)</th>
+                    <th class="p-1.5 text-center">Đo UI2012 (A)</th>
+                    <th class="p-1.5 text-center">Chuẩn PF2010 (A)</th>
+                    <th class="p-1.5 text-center">Δ (A)</th>
+                    <th class="p-1.5 text-center">±[Δ] (A)</th>
+                    <th class="p-1.5 text-center">-Δ (A)</th>
+                    <th class="p-1.5 text-center w-8"></th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-editor-current" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- BẢNG 3: CÔNG SUẤT -->
+          <div class="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-sm">
+            <div class="bg-slate-100 px-3 py-2 border-b border-slate-200 flex items-center justify-between gap-2">
+              <div class="flex-1">
+                <h3 class="text-xs sm:text-sm font-bold text-slate-800">3.3 Kiểm tra sai số hiển thị đo công suất (Bảng 3)</h3>
+                <div class="mt-1 flex items-center gap-1.5">
+                  <span class="text-[11px] text-slate-500">Tiêu đề phụ:</span>
+                  <input type="text" data-field="powerTitleNote" class="form-sync rounded border border-slate-300 px-2 py-0.5 text-xs w-44" />
+                </div>
+              </div>
+              <button type="button" onclick="addMeasRow('power')" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shrink-0">
+                <i class="fa-solid fa-plus"></i> Thêm điểm
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                  <tr>
+                    <th class="p-1.5 text-center">Thanh đo (W)</th>
+                    <th class="p-1.5 text-center">Đo UI2012 (W)</th>
+                    <th class="p-1.5 text-center">Chuẩn PF2010 (W)</th>
+                    <th class="p-1.5 text-center">Δ (W)</th>
+                    <th class="p-1.5 text-center">±[Δ] (W)</th>
+                    <th class="p-1.5 text-center">-Δ (W)</th>
+                    <th class="p-1.5 text-center w-8"></th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-editor-power" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: KẾT LUẬN & CHỮ KÝ -->
+        <div id="tab-sign" class="tab-panel hidden space-y-4">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-slate-800">Câu kết luận biên bản</h2>
+              <button type="button" onclick="autoGenerateConclusion()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Tự động tạo kết luận
+              </button>
+            </div>
+            <textarea rows="3" data-field="conclusion" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-3">
+            <h2 class="text-sm font-bold text-slate-800">Thông tin ký xác nhận</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Chức danh bên trái</label>
+                <input type="text" data-field="leftSignerRole" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Chức danh bên phải</label>
+                <input type="text" data-field="rightSignerRole" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Họ tên Người thực hiện</label>
+                <input type="text" data-field="leftSignerName" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold uppercase" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Họ tên Trưởng đơn vị</label>
+                <input type="text" data-field="rightSignerName" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold uppercase" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         CỘT PHẢI: KHUNG XEM TRƯỚC BIÊN BẢN CHUẨN A4 (LIVE PREVIEW)
+         ======================================================================= -->
+    <section id="preview-pane" class="flex-1 bg-slate-200/80 p-3 sm:p-6 overflow-auto lg:h-[calc(100vh-52px)]">
+      <div class="a4-sheet" id="printable-document">
+
+        <!-- 1. KHUNG HEADER CÔNG TY & LOGO RẠNG ĐÔNG -->
+        <table class="doc-table" style="border: 0.9pt solid #000;">
+          <colgroup>
+            <col style="width: 27%;" />
+            <col style="width: 73%;" />
+          </colgroup>
+          <tr>
+            <!-- Ô trái: Logo Rạng Đông cách điệu + Xưởng LED -->
+            <td style="text-align: center; padding: 3px 4px; border-right: 0.9pt solid #000;">
+              <!-- SVG Logo Rạng Đông -->
+              <div style="display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 3px;">
+                <svg width="24" height="19" viewBox="0 0 36 28" xmlns="http://www.w3.org/2000/svg" style="flex-shrink: 0;">
+                  <ellipse cx="18" cy="14" rx="17" ry="12" fill="#d9251d" />
+                  <path d="M5 17 C10 8, 22 7, 30 15 C23 13, 14 14, 7 20 Z" fill="#ffffff" />
+                  <circle cx="22" cy="10" r="2.3" fill="#ffffff" />
+                </svg>
+                <span style="font-family: 'Times New Roman', Georgia, serif; font-style: italic; font-weight: bold; font-size: 13.5pt; color: #d9251d; letter-spacing: -0.3px; border-bottom: 1.4pt solid #d9251d; line-height: 1.05; padding-right: 2px;">
+                  Rạng Đông
+                </span>
+              </div>
+              <div id="pv-subUnit" style="font-size: 8.6pt; color: #000; margin-top: 2px;">
+                Xưởng LED - Điện tử &amp; TBCS
+              </div>
+            </td>
+
+            <!-- Ô phải: Thông tin Công ty Cổ phần Bóng đèn Phích nước Rạng Đông -->
+            <td style="text-align: center; padding: 3px 6px; line-height: 1.28;">
+              <div style="font-size: 9.6pt; font-weight: normal; letter-spacing: 0.1px;">
+                CÔNG TY CỔ PHẦN BÓNG ĐÈN PHÍCH NƯỚC RẠNG ĐÔNG
+              </div>
+              <div style="font-size: 8.8pt;">
+                Địa chỉ: 87 – 89, Hạ Đình, Thanh Xuân, Hà Nội
+              </div>
+              <div style="font-size: 8.8pt;">
+                ĐT: 04 – 38584310/3858 4165 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Fax: 04 – 38585038
+              </div>
+              <div style="font-size: 8.8pt;">
+                E-mail: ralaco@hn.vnn.vn &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Website: rangdongvn.com
+              </div>
+            </td>
+          </tr>
+        </table>
+
+        <!-- 2. TIÊU ĐỀ BIÊN BẢN & THÔNG TIN THIẾT BỊ -->
+        <div class="meta-outer" style="border-top: none;">
+          <!-- Tiêu đề chính -->
+          <div style="text-align: center; padding: 3px 0 2px 0; border-bottom: 0.5pt solid #d9e1f2;">
+            <div style="font-weight: bold; font-size: 11.2pt; letter-spacing: 0.2px;">
+              BIÊN BẢN KIỂM TRA KỸ THUẬT
+            </div>
+            <div style="font-size: 9.4pt; margin-top: 1px;">
+              Số: <span id="pv-docNumber">207.26</span>
+            </div>
+          </div>
+
+          <!-- Bảng thông tin thiết bị -->
+          <table class="meta-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.2pt;">
+            <colgroup>
+              <col style="width: 27%;" />
+              <col style="width: 48%;" />
+              <col style="width: 25%;" />
+            </colgroup>
+            <tr>
+              <td>Tên thiết bị:</td>
+              <td id="pv-deviceName">Thiết bị đo công suất xoay chiều</td>
+              <td>Ngày kiểm tra: <span id="pv-inspectDate">11/4/2026</span></td>
+            </tr>
+            <tr>
+              <td>Kiểu:</td>
+              <td id="pv-deviceModel">UI 2012</td>
+              <td>Đơn vị kiểm tra: <span id="pv-inspectUnit">B.QLCL</span></td>
+            </tr>
+            <tr>
+              <td>Số hiệu/mã hiệu:</td>
+              <td id="pv-serialCode">82BM098(3.27CS-XL)</td>
+              <td>Nơi kiểm tra: <span id="pv-inspectPlace">B.QLCL</span></td>
+            </tr>
+            <tr>
+              <td>Cơ sở sản xuất:</td>
+              <td id="pv-manufacturer">Trung Quốc</td>
+              <td>Tình trạng thiết bị: <span id="pv-deviceCondition">Tốt</span></td>
+            </tr>
+            <tr>
+              <td>Điều kiện môi trường (nhiệt độ độ ẩm):</td>
+              <td colspan="2" id="pv-environment">25°C/60%RH</td>
+            </tr>
+            <tr>
+              <td style="vertical-align: middle;">Đặc tính kỹ thuật:</td>
+              <td colspan="2" id="pv-techSpecs" style="white-space: pre-line; line-height: 1.28;"></td>
+            </tr>
+            <tr>
+              <td>Đơn vị sử dụng:</td>
+              <td colspan="2" id="pv-usingUnit">N.CNPT ,Xưởng LED - ĐT &amp; TBCS</td>
+            </tr>
+            <tr>
+              <td>Phương pháp kiểm tra:</td>
+              <td colspan="2" id="pv-inspectMethod">QLHT.HDKT10</td>
+            </tr>
+            <tr>
+              <td>Phương tiện kiểm tra:</td>
+              <td colspan="2" id="pv-inspectEquipment"></td>
+            </tr>
+          </table>
+        </div>
+
+        <!-- 3. BẢNG DANH SÁCH CHUẨN MẪU -->
+        <table class="std-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.8pt; margin-top: -0.5pt;">
+          <colgroup>
+            <col style="width: 17%;" />
+            <col style="width: 17.5%;" />
+            <col style="width: 15.5%;" />
+            <col style="width: 32.5%;" />
+            <col style="width: 17.5%;" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Số hiệu/mã hiệu:</th>
+              <th>Tên chuẩn mẫu</th>
+              <th>Kiểu</th>
+              <th>Cấp chính xác</th>
+              <th>Hạn Hiệu chuẩn</th>
+            </tr>
+          </thead>
+          <tbody id="pv-standards-tbody">
+            <!-- Render động từ danh sách chuẩn mẫu -->
+          </tbody>
+        </table>
+
+        <!-- 4. KẾT QUẢ KIỂM TRA -->
+        <div style="border-left: 0.8pt solid #000; border-right: 0.8pt solid #000; border-bottom: 0.8pt solid #000;">
+          <div style="text-align: center; font-weight: bold; font-size: 9.6pt; padding: 2.5px 0; border-bottom: 0.5pt solid #d9e1f2;">
+            KẾT QUẢ KIỂM TRA
+          </div>
+
+          <table class="meta-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.2pt;">
+            <colgroup>
+              <col style="width: 34%;" />
+              <col style="width: 66%;" />
+            </colgroup>
+            <tr>
+              <td>1. Kiểm tra bên ngoài:</td>
+              <td id="pv-externalCheck">Bình thường</td>
+            </tr>
+            <tr>
+              <td>2. Kiểm tra khả năng làm việc:</td>
+              <td id="pv-workingCheck">Bình thường</td>
+            </tr>
+            <tr>
+              <td colspan="2">3. Kiểm tra các thông số đo lường:</td>
+            </tr>
+          </table>
+
+          <!-- 3.1 BẢNG 1: ĐIỆN ÁP -->
+          <div style="display: flex; justify-content: space-between; padding: 2px 6px; font-size: 9.1pt; border-top: 0.5pt solid #d9e1f2;">
+            <span>3.1 Kiểm tra sai số hiển thị đo điện áp:</span>
+            <span style="padding-right: 12%;">Bảng 1</span>
+          </div>
+          <table class="meas-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.9pt;">
+            <colgroup>
+              <col style="width: 19%;" />
+              <col style="width: 15.5%;" />
+              <col style="width: 16.5%;" />
+              <col style="width: 16.5%;" />
+              <col style="width: 16.5%;" />
+              <col style="width: 16%;" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Điểm kiểm tra, V</th>
+                <th id="pv-th-v-dev">Giá trị đo trên<br/>UI2012, V</th>
+                <th id="pv-th-v-std">Giá trị đo trên mẫu<br/>PF2010, V</th>
+                <th>Sai số của thiết bị đo<br/>Δ, V</th>
+                <th>Sai số cho phép<br/>±[Δ], V</th>
+                <th>Giá trị hiệu đính<br/>-Δ, V</th>
+              </tr>
+            </thead>
+            <tbody id="pv-tbody-voltage"></tbody>
+          </table>
+
+          <!-- 3.2 BẢNG 2: DÒNG ĐIỆN -->
+          <div style="display: flex; justify-content: space-between; padding: 2px 6px; font-size: 9.1pt;">
+            <span>3.2 Kiểm tra sai số hiển thị đo dòng điện:</span>
+            <span style="padding-right: 12%;">Bảng 2</span>
+          </div>
+          <table class="meas-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.9pt;">
+            <colgroup>
+              <col style="width: 19%;" />
+              <col style="width: 15.5%;" />
+              <col style="width: 16.5%;" />
+              <col style="width: 16.5%;" />
+              <col style="width: 16.5%;" />
+              <col style="width: 16%;" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Thanh đo, A</th>
+                <th id="pv-th-a-dev">Giá trị đo trên<br/>UI2012, A</th>
+                <th id="pv-th-a-std">Giá trị đo trên mẫu<br/>PF2010, A</th>
+                <th>Sai số của thiết bị đo<br/>Δ, A</th>
+                <th>Sai số cho phép ±<br/>[Δ], A</th>
+                <th>Giá trị hiệu đính<br/>-Δ, A</th>
+              </tr>
+            </thead>
+            <tbody id="pv-tbody-current"></tbody>
+          </table>
+
+          <!-- Đường kẻ phân cách xanh dương nhẹ giữa Bảng 2 và Bảng 3 như bản mẫu -->
+          <div class="section-divider-blue" style="margin-top: 2px;"></div>
+
+          <!-- 3.3 BẢNG 3: CÔNG SUẤT -->
+          <div style="display: flex; justify-content: space-between; padding: 2px 6px; font-size: 9.1pt;">
+            <span>3.3 Kiểm tra sai số hiển thị đo công suất (<span id="pv-powerTitleNote">điện áp 220V</span>)</span>
+            <span style="padding-right: 12%;">Bảng 3</span>
+          </div>
+          <table class="meas-table" style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.9pt;">
+            <colgroup>
+              <col style="width: 19%;" />
+              <col style="width: 15.5%;" />
+              <col style="width: 16.5%;" />
+              <col style="width: 16.5%;" />
+              <col style="width: 16.5%;" />
+              <col style="width: 16%;" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Thanh đo, W</th>
+                <th id="pv-th-w-dev">Giá trị đo trên<br/>UI2012, W</th>
+                <th id="pv-th-w-std">Giá trị đo trên mẫu<br/>PF2010, W</th>
+                <th>Sai số của thiết bị đo<br/>Δ, W</th>
+                <th>Sai số cho phép<br/>±[Δ], W</th>
+                <th>Giá trị hiệu đính<br/>-Δ, W</th>
+              </tr>
+            </thead>
+            <tbody id="pv-tbody-power"></tbody>
+          </table>
+
+          <!-- KẾT LUẬN & KHU VỰC CHỮ KÝ -->
+          <div class="avoid-break">
+            <div style="padding: 3px 5px; font-size: 9.2pt; border-bottom: 0.5pt solid #d9e1f2;">
+              Kết luận: <span id="pv-conclusion">Thiết bị đo công suất xoay chiều UI 2012 có số hiệu/ mã hiệu 82BM098(3.27CS-XL) đạt yêu cầu kỹ thuật.</span>
+            </div>
+
+            <table class="sign-grid" style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.5pt;">
+              <colgroup>
+                <col style="width: 30%;" />
+                <col style="width: 40%;" />
+                <col style="width: 30%;" />
+              </colgroup>
+              <tr>
+                <td id="pv-leftSignerRole" style="text-align: center; padding-top: 4px;">NGƯỜI THỰC HIỆN</td>
+                <td></td>
+                <td id="pv-rightSignerRole" style="text-align: center; padding-top: 4px;">TRƯỞNG ĐƠN VỊ</td>
+              </tr>
+              <tr style="height: 20px;">
+                <td></td><td></td><td></td>
+              </tr>
+              <tr style="height: 20px;">
+                <td></td><td></td><td></td>
+              </tr>
+              <tr>
+                <td id="pv-leftSignerName" style="text-align: center; padding-bottom: 4px;">NGUYỄN VĂN HIẾU</td>
+                <td></td>
+                <td id="pv-rightSignerName" style="text-align: center; padding-bottom: 4px;">TRẦN HOÀNG TÙNG</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /* =========================================================================
+       DỮ LIỆU MẪU CHUẨN UI 2012 (BIÊN BẢN SỐ 207.26)
+       ========================================================================= */
+    const STORAGE_KEY = 'rangdong_bbkt_ui2012_v1';
+
+    function getDefaultSampleData() {
+      return {
+        fields: {
+          subUnit: 'Xưởng LED - Điện tử & TBCS',
+          docNumber: '207.26',
+          deviceName: 'Thiết bị đo công suất xoay chiều',
+          inspectDate: '11/4/2026',
+          deviceModel: 'UI 2012',
+          inspectUnit: 'B.QLCL',
+          serialCode: '82BM098(3.27CS-XL)',
+          inspectPlace: 'B.QLCL',
+          manufacturer: 'Trung Quốc',
+          deviceCondition: 'Tốt',
+          environment: '25°C/60%RH',
+          techSpecs:
+            'Dải đo U: 0~75 V/150 V/300 V; Dải đo I: 0~0.5 A/1 A/5 A/10 A/20 A;\n' +
+            'Dải đo P:0~150 W đến 6000W (300 V)\n' +
+            'Sai số hiển thị U,I,P: ± (0.4%rdg + 0.1%rng +1 digit)',
+          usingUnit: 'N.CNPT ,Xưởng LED - ĐT & TBCS',
+          inspectMethod: 'QLHT.HDKT10',
+          inspectEquipment: '',
+          externalCheck: 'Bình thường',
+          workingCheck: 'Bình thường',
+          powerTitleNote: 'điện áp 220V',
+          conclusion:
+            'Thiết bị đo công suất xoay chiều UI 2012 có số hiệu/ mã hiệu 82BM098(3.27CS-XL) đạt yêu cầu kỹ thuật.',
+          leftSignerRole: 'NGƯỜI THỰC HIỆN',
+          rightSignerRole: 'TRƯỞNG ĐƠN VỊ',
+          leftSignerName: 'NGUYỄN VĂN HIẾU',
+          rightSignerName: 'TRẦN HOÀNG TÙNG'
+        },
+        standards: [
+          {
+            code: 'G103508CJ1331113\n(2.3 CS-XL)',
+            name: 'Thiết bị đo công suất xoay chiều',
+            model: 'PF2010',
+            accuracy:
+              'DC : Điện áp: ±(0.04%Reading + 0.08%Range+1 digit)\n' +
+              'Dòng điện : ±(0.08%Reading + 0.16%Range+1 digit)\n' +
+              'AC : Điện áp: ±(0.04%Reading + 0.08%Range+1 digit)\n' +
+              'Dòng điện :±(0.04%Reading + 0.04%Range+1digit)',
+            dueDate: '3/2027'
+          },
+          {
+            code: 'P185389CA8391128\n(4.20.38NCAC-XL)',
+            name: 'Nguồn xoay chiều',
+            model: 'DPS 1010',
+            accuracy:
+              'Điện áp: 110V/220V±10%\n' +
+              'Dải đo: 2V~150V,2V~300V\n' +
+              'Độ ổn định: <0.2%\n' +
+              'Dải đo: 40Hz-65Hz ;\n' +
+              'Độ ổn định: ≤0.03%Reading+1digit.',
+            dueDate: '3/2027'
+          }
+        ],
+        tables: {
+          voltage: [
+            { point: '110', measured: '110.2', standard: '110.02', tolerance: '0.691' },
+            { point: '150', measured: '150.2', standard: '150.02', tolerance: '0.851' },
+            { point: '220', measured: '220.2', standard: '220.05', tolerance: '1.281' },
+            { point: '250', measured: '250.2', standard: '250.05', tolerance: '1.401' }
+          ],
+          current: [
+            { point: '0.5', measured: '0.501', standard: '0.5002', tolerance: '0.004' },
+            { point: '1', measured: '1.002', standard: '1.0002', tolerance: '0.007' },
+            { point: '2', measured: '2.002', standard: '2.0004', tolerance: '0.011' },
+            { point: '5', measured: '5.002', standard: '5.0011', tolerance: '0.029' },
+            { point: '10', measured: '10.02', standard: '10.014', tolerance: '0.061' }
+          ],
+          power: [
+            { point: '5', measured: '5.0', standard: '5.01', tolerance: '0.270' },
+            { point: '10', measured: '10.1', standard: '10.01', tolerance: '0.290' },
+            { point: '20', measured: '20.1', standard: '20.11', tolerance: '0.330' },
+            { point: '50', measured: '50.12', standard: '50.11', tolerance: '0.450' },
+            { point: '150', measured: '150.1', standard: '150.12', tolerance: '0.850' },
+            { point: '200', measured: '200.4', standard: '200.15', tolerance: '1.202' },
+            { point: '250', measured: '250.4', standard: '250.15', tolerance: '1.402' },
+            { point: '300', measured: '301.4', standard: '300.15', tolerance: '1.606' }
+          ]
+        }
+      };
+    }
+
+    let appState = getDefaultSampleData();
+
+    /* =========================================================================
+       TIỆN ÍCH THÔNG BÁO & CHUYỂN TAB
+       ========================================================================= */
+    let toastTimer = null;
+    function showToast(message, type = 'success') {
+      const box = document.getElementById('toast-box');
+      const text = document.getElementById('toast-text');
+      const icon = document.getElementById('toast-icon');
+
+      text.textContent = message;
+      if (type === 'warning') {
+        icon.className = 'fa-solid fa-triangle-exclamation text-amber-400';
+      } else if (type === 'info') {
+        icon.className = 'fa-solid fa-circle-info text-blue-400';
+      } else {
+        icon.className = 'fa-solid fa-circle-check text-emerald-400';
+      }
+
+      box.classList.remove('opacity-0', 'translate-y-2');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0', 'translate-y-2');
+      }, 2800);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.add('hidden');
+      });
+      document.getElementById(tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.classList.remove('bg-white', 'text-blue-700', 'shadow-sm');
+        btn.classList.add('text-slate-600');
+      });
+      const activeBtn = document.getElementById('btn-' + tabId);
+      activeBtn.classList.add('bg-white', 'text-blue-700', 'shadow-sm');
+      activeBtn.classList.remove('text-slate-600');
+    }
+
+    /* =========================================================================
+       ĐỒNG BỘ TRƯỜNG THÔNG TIN CHUNG
+       ========================================================================= */
+    function syncFieldsToInputs() {
+      document.querySelectorAll('.form-sync').forEach((el) => {
+        const key = el.getAttribute('data-field');
+        if (key && appState.fields[key] !== undefined) {
+          el.value = appState.fields[key];
+        }
+      });
+    }
+
+    function renderFieldsPreview() {
+      const f = appState.fields;
+      const simpleKeys = [
+        'subUnit', 'docNumber', 'deviceName', 'inspectDate',
+        'deviceModel', 'inspectUnit', 'serialCode', 'inspectPlace',
+        'manufacturer', 'deviceCondition', 'environment', 'techSpecs',
+        'usingUnit', 'inspectMethod', 'inspectEquipment',
+        'externalCheck', 'workingCheck', 'powerTitleNote',
+        'conclusion', 'leftSignerRole', 'rightSignerRole',
+        'leftSignerName', 'rightSignerName'
+      ];
+
+      simpleKeys.forEach((key) => {
+        const pvEl = document.getElementById('pv-' + key);
+        if (pvEl) {
+          pvEl.textContent = f[key] || '';
+        }
+      });
+
+      // Cập nhật động tên kiểu thiết bị trên tiêu đề các bảng đo (vd: UI2012)
+      const compactModel = (f.deviceModel || 'UI 2012').replace(/\s+/g, '');
+      const stdModel =
+        appState.standards && appState.standards[0] && appState.standards[0].model
+          ? appState.standards[0].model.trim()
+          : 'PF2010';
+
+      document.getElementById('pv-th-v-dev').innerHTML = `Giá trị đo trên<br/>${escapeHtml(compactModel)}, V`;
+      document.getElementById('pv-th-a-dev').innerHTML = `Giá trị đo trên<br/>${escapeHtml(compactModel)}, A`;
+      document.getElementById('pv-th-w-dev').innerHTML = `Giá trị đo trên<br/>${escapeHtml(compactModel)}, W`;
+
+      document.getElementById('pv-th-v-std').innerHTML = `Giá trị đo trên mẫu<br/>${escapeHtml(stdModel)}, V`;
+      document.getElementById('pv-th-a-std').innerHTML = `Giá trị đo trên mẫu<br/>${escapeHtml(stdModel)}, A`;
+      document.getElementById('pv-th-w-std').innerHTML = `Giá trị đo trên mẫu<br/>${escapeHtml(stdModel)}, W`;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* =========================================================================
+       QUẢN LÝ BẢNG CHUẨN MẪU
+       ========================================================================= */
+    function renderStandards() {
+      const editorList = document.getElementById('standards-editor-list');
+      const pvTbody = document.getElementById('pv-standards-tbody');
+
+      editorList.innerHTML = '';
+      pvTbody.innerHTML = '';
+
+      appState.standards.forEach((item, idx) => {
+        // 1. Thẻ nhập liệu bên trái
+        const card = document.createElement('div');
+        card.className = 'bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5 relative';
+        card.innerHTML = `
+          <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+            <span class="text-xs font-bold text-blue-800">Chuẩn mẫu #${idx + 1}</span>
+            <button type="button" onclick="removeStandardRow(${idx})" class="text-red-500 hover:text-red-700 text-xs font-medium px-2 py-0.5 rounded hover:bg-red-50">
+              <i class="fa-solid fa-trash-can"></i> Xóa
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Số hiệu / mã hiệu</label>
+              <textarea rows="2" oninput="updateStandardField(${idx}, 'code', this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1 text-xs">${escapeHtml(item.code)}</textarea>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Tên chuẩn mẫu</label>
+              <input type="text" value="${escapeHtml(item.name)}" oninput="updateStandardField(${idx}, 'name', this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Kiểu (Model chuẩn)</label>
+              <input type="text" value="${escapeHtml(item.model)}" oninput="updateStandardField(${idx}, 'model', this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Hạn hiệu chuẩn</label>
+              <input type="text" value="${escapeHtml(item.dueDate)}" oninput="updateStandardField(${idx}, 'dueDate', this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1 text-xs" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">Cấp chính xác / Thông số chuẩn</label>
+            <textarea rows="4" oninput="updateStandardField(${idx}, 'accuracy', this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1 text-xs">${escapeHtml(item.accuracy)}</textarea>
+          </div>
+        `;
+        editorList.appendChild(card);
+
+        // 2. Dòng hiển thị trên tờ A4 bên phải
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="text-align: center; white-space: pre-line;">${escapeHtml(item.code)}</td>
+          <td style="text-align: left;">${escapeHtml(item.name)}</td>
+          <td style="text-align: center;">${escapeHtml(item.model)}</td>
+          <td style="text-align: left; white-space: pre-line; line-height: 1.24;">${escapeHtml(item.accuracy)}</td>
+          <td style="text-align: center;">${escapeHtml(item.dueDate)}</td>
+        `;
+        pvTbody.appendChild(tr);
+      });
+
+      renderFieldsPreview();
+    }
+
+    function updateStandardField(index, key, value) {
+      appState.standards[index][key] = value;
+      // Render lại phần preview bảng chuẩn mẫu & tiêu đề cột mẫu
+      const pvTbody = document.getElementById('pv-standards-tbody');
+      pvTbody.innerHTML = '';
+      appState.standards.forEach((item) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="text-align: center; white-space: pre-line;">${escapeHtml(item.code)}</td>
+          <td style="text-align: left;">${escapeHtml(item.name)}</td>
+          <td style="text-align: center;">${escapeHtml(item.model)}</td>
+          <td style="text-align: left; white-space: pre-line; line-height: 1.24;">${escapeHtml(item.accuracy)}</td>
+          <td style="text-align: center;">${escapeHtml(item.dueDate)}</td>
+        `;
+        pvTbody.appendChild(tr);
+      });
+      renderFieldsPreview();
+    }
+
+    function addStandardRow() {
+      appState.standards.push({
+        code: '',
+        name: 'Thiết bị chuẩn mới',
+        model: '',
+        accuracy: '',
+        dueDate: ''
+      });
+      renderStandards();
+      showToast('Đã thêm dòng chuẩn mẫu mới', 'info');
+    }
+
+    function removeStandardRow(index) {
+      if (appState.standards.length <= 1) {
+        showToast('Cần giữ lại ít nhất 1 dòng chuẩn mẫu', 'warning');
+        return;
+      }
+      appState.standards.splice(index, 1);
+      renderStandards();
+    }
+
+    /* =========================================================================
+       TÍNH TOÁN & HIỂN THỊ 3 BẢNG ĐO LƯỜNG (3.1, 3.2, 3.3)
+       ========================================================================= */
+    function parseNum(val) {
+      if (val === null || val === undefined || String(val).trim() === '') return NaN;
+      const cleaned = String(val).trim().replace(',', '.');
+      const num = Number(cleaned);
+      return Number.isFinite(num) ? num : NaN;
+    }
+
+    // Định dạng 3 chữ số thập phân chuẩn như biên bản (vd: 0.180, -0.020, 0.000)
+    function formatFixed3(num) {
+      if (!Number.isFinite(num)) return '';
+      const rounded = Math.round(num * 1000) / 1000;
+      // Tránh -0.000
+      const safe = Object.is(rounded, -0) || Math.abs(rounded) < 1e-9 ? 0 : rounded;
+      return safe.toFixed(3);
+    }
+
+    // Tính sai số cho phép tự động cho UI 2012 nếu người dùng bật chế độ tự tính
+    function estimateUI2012Tolerance(tableKey, pointVal, measuredVal) {
+      const rdg = Number.isFinite(measuredVal) ? Math.abs(measuredVal) : Math.abs(pointVal);
+      if (!Number.isFinite(rdg)) return '';
+
+      let rng = 0;
+      let digit = 0;
+
+      if (tableKey === 'voltage') {
+        // Dải đo U: 75V / 150V / 300V
+        rng = rdg <= 150 ? 150 : 300;
+        digit = 0.1;
+      } else if (tableKey === 'current') {
+        // Dải đo I: 0.5A / 1A / 5A / 10A / 20A
+        if (rdg <= 0.5) { rng = 0.5; digit = 0.001; }
+        else if (rdg <= 1) { rng = 1; digit = 0.001; }
+        else if (rdg <= 5) { rng = 5; digit = 0.001; }
+        else if (rdg <= 10) { rng = 10; digit = 0.01; }
+        else { rng = 20; digit = 0.01; }
+      } else {
+        // Dải đo P (ở 220V): 150W / 300W / 1500W...
+        if (rdg <= 150) { rng = 150; digit = 0.1; }
+        else if (rdg <= 300) { rng = 300; digit = 0.1; }
+        else { rng = 1500; digit = 1; }
+      }
+
+      const tol = 0.004 * rdg + 0.001 * rng + digit;
+      return formatFixed3(tol);
+    }
+
+    function calculateRowMetrics(tableKey, row) {
+      const mVal = parseNum(row.measured);
+      const sVal = parseNum(row.standard);
+      const pVal = parseNum(row.point);
+      const signMode = document.getElementById('delta-sign-mode').value;
+      const tolMode = document.getElementById('tolerance-mode').value;
+
+      if (tolMode === 'auto_ui2012') {
+        row.tolerance = estimateUI2012Tolerance(tableKey, pVal, mVal);
+      }
+
+      const tolVal = parseNum(row.tolerance);
+
+      let deltaStr = '';
+      let corrStr = '';
+      let isOutOfSpec = false;
+
+      if (Number.isFinite(mVal) && Number.isFinite(sVal)) {
+        const rawDelta = signMode === 'dev_minus_std' ? mVal - sVal : sVal - mVal;
+        const roundedDelta = Math.round(rawDelta * 1000) / 1000;
+        const safeDelta = Math.abs(roundedDelta) < 1e-9 ? 0 : roundedDelta;
+        const safeCorr = safeDelta === 0 ? 0 : -safeDelta;
+
+        deltaStr = safeDelta.toFixed(3);
+        corrStr = safeCorr.toFixed(3);
+
+        if (Number.isFinite(tolVal) && Math.abs(safeDelta) > tolVal + 1e-9) {
+          isOutOfSpec = true;
+        }
+      }
+
+      return {
+        deltaStr,
+        corrStr,
+        isOutOfSpec
+      };
+    }
+
+    function renderAllMeasurementTables() {
+      const keys = ['voltage', 'current', 'power'];
+      let totalOutOfSpec = 0;
+
+      keys.forEach((key) => {
+        const editorTbody = document.getElementById('tbody-editor-' + key);
+        const pvTbody = document.getElementById('pv-tbody-' + key);
+        editorTbody.innerHTML = '';
+        pvTbody.innerHTML = '';
+
+        appState.tables[key].forEach((row, idx) => {
+          const calc = calculateRowMetrics(key, row);
+          if (calc.isOutOfSpec) totalOutOfSpec++;
+
+          // 1. Dòng nhập liệu trên form điều khiển
+          const edTr = document.createElement('tr');
+          edTr.className = calc.isOutOfSpec ? 'bg-red-50/80' : 'hover:bg-slate-50';
+          edTr.innerHTML = `
+            <td class="p-1">
+              <input type="text" value="${escapeHtml(row.point)}" oninput="updateMeasCell('${key}', ${idx}, 'point', this.value)"
+                class="w-full text-center rounded border border-slate-300 px-1 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500" />
+            </td>
+            <td class="p-1">
+              <input type="text" value="${escapeHtml(row.measured)}" oninput="updateMeasCell('${key}', ${idx}, 'measured', this.value)"
+                class="w-full text-center rounded border border-slate-300 px-1 py-1 text-xs font-medium focus:outline-none focus:ring-1 focus:ring-blue-500" />
+            </td>
+            <td class="p-1">
+              <input type="text" value="${escapeHtml(row.standard)}" oninput="updateMeasCell('${key}', ${idx}, 'standard', this.value)"
+                class="w-full text-center rounded border border-slate-300 px-1 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500" />
+            </td>
+            <td class="p-1 text-center font-mono text-xs ${calc.isOutOfSpec ? 'text-red-600 font-bold' : 'text-slate-700'}" id="ed-delta-${key}-${idx}">
+              ${calc.deltaStr || '—'}
+            </td>
+            <td class="p-1">
+              <input type="text" value="${escapeHtml(row.tolerance)}" oninput="updateMeasCell('${key}', ${idx}, 'tolerance', this.value)"
+                class="w-full text-center rounded border border-slate-300 px-1 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-blue-500" />
+            </td>
+            <td class="p-1 text-center font-mono text-xs text-slate-700" id="ed-corr-${key}-${idx}">
+              ${calc.corrStr || '—'}
+            </td>
+            <td class="p-1 text-center">
+              <button type="button" onclick="removeMeasRow('${key}', ${idx})" class="text-slate-400 hover:text-red-600 p-1" title="Xóa hàng">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </td>
+          `;
+          editorTbody.appendChild(edTr);
+
+          // 2. Dòng hiển thị trên biên bản A4
+          const pvTr = document.createElement('tr');
+          pvTr.innerHTML = `
+            <td>${escapeHtml(row.point)}</td>
+            <td>${escapeHtml(row.measured)}</td>
+            <td>${escapeHtml(row.standard)}</td>
+            <td id="pv-delta-${key}-${idx}">${escapeHtml(calc.deltaStr)}</td>
+            <td id="pv-tol-${key}-${idx}">${escapeHtml(row.tolerance)}</td>
+            <td id="pv-corr-${key}-${idx}">${escapeHtml(calc.corrStr)}</td>
+          `;
+          pvTbody.appendChild(pvTr);
+        });
+      });
+
+      updateOverallBadge(totalOutOfSpec);
+    }
+
+    // Cập nhật nhanh từng ô mà không làm mất focus bàn phím khi đang gõ
+    function updateMeasCell(tableKey, rowIndex, field, value) {
+      appState.tables[tableKey][rowIndex][field] = value;
+
+      // Re-render lại bảng preview và chỉ cập nhật các ô tính toán trên form nhập
+      let totalOutOfSpec = 0;
+      ['voltage', 'current', 'power'].forEach((k) => {
+        const pvTbody = document.getElementById('pv-tbody-' + k);
+        pvTbody.innerHTML = '';
+
+        appState.tables[k].forEach((row, idx) => {
+          const calc = calculateRowMetrics(k, row);
+          if (calc.isOutOfSpec) totalOutOfSpec++;
+
+          const edDelta = document.getElementById(`ed-delta-${k}-${idx}`);
+          const edCorr = document.getElementById(`ed-corr-${k}-${idx}`);
+          if (edDelta) {
+            edDelta.textContent = calc.deltaStr || '—';
+            edDelta.className = `p-1 text-center font-mono text-xs ${calc.isOutOfSpec ? 'text-red-600 font-bold' : 'text-slate-700'}`;
+            const trEl = edDelta.closest('tr');
+            if (trEl) {
+              trEl.className = calc.isOutOfSpec ? 'bg-red-50/80' : 'hover:bg-slate-50';
+            }
+          }
+          if (edCorr) {
+            edCorr.textContent = calc.corrStr || '—';
+          }
+
+          const pvTr = document.createElement('tr');
+          pvTr.innerHTML = `
+            <td>${escapeHtml(row.point)}</td>
+            <td>${escapeHtml(row.measured)}</td>
+            <td>${escapeHtml(row.standard)}</td>
+            <td>${escapeHtml(calc.deltaStr)}</td>
+            <td>${escapeHtml(row.tolerance)}</td>
+            <td>${escapeHtml(calc.corrStr)}</td>
+          `;
+          pvTbody.appendChild(pvTr);
+        });
+      });
+
+      updateOverallBadge(totalOutOfSpec);
+    }
+
+    function updateOverallBadge(outCount) {
+      const badge = document.getElementById('overall-eval-badge');
+      if (!badge) return;
+      if (outCount === 0) {
+        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        badge.textContent = 'Tất cả điểm đo: ĐẠT';
+      } else {
+        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700';
+        badge.textContent = `Cảnh báo: ${outCount} điểm vượt ±[Δ]`;
+      }
+    }
+
+    function recalculateAllTables() {
+      renderAllMeasurementTables();
+    }
+
+    function handleToleranceModeChange() {
+      renderAllMeasurementTables();
+      const mode = document.getElementById('tolerance-mode').value;
+      if (mode === 'auto_ui2012') {
+        showToast('Đã bật tính ±[Δ] tự động theo công thức UI 2012', 'info');
+      } else {
+        showToast('Đã chuyển sang chỉnh sửa ±[Δ] thủ công', 'info');
+      }
+    }
+
+    function addMeasRow(tableKey) {
+      appState.tables[tableKey].push({
+        point: '',
+        measured: '',
+        standard: '',
+        tolerance: ''
+      });
+      renderAllMeasurementTables();
+    }
+
+    function removeMeasRow(tableKey, index) {
+      if (appState.tables[tableKey].length <= 1) {
+        showToast('Mỗi bảng đo cần giữ lại ít nhất 1 dòng', 'warning');
+        return;
+      }
+      appState.tables[tableKey].splice(index, 1);
+      renderAllMeasurementTables();
+    }
+
+    /* =========================================================================
+       TỰ ĐỘNG TẠO KẾT LUẬN, LƯU / NẠP MẪU & IN PDF
+       ========================================================================= */
+    function autoGenerateConclusion() {
+      let outCount = 0;
+      ['voltage', 'current', 'power'].forEach((k) => {
+        appState.tables[k].forEach((row) => {
+          if (calculateRowMetrics(k, row).isOutOfSpec) outCount++;
+        });
+      });
+
+      const name = (appState.fields.deviceName || '').trim();
+      const model = (appState.fields.deviceModel || '').trim();
+      const serial = (appState.fields.serialCode || '').trim();
+
+      const statusText =
+        outCount === 0
+          ? 'đạt yêu cầu kỹ thuật.'
+          : 'không đạt yêu cầu kỹ thuật (có thông số đo vượt sai số cho phép).';
+
+      const sentence = `${name} ${model} có số hiệu/ mã hiệu ${serial} ${statusText}`
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      appState.fields.conclusion = sentence;
+      syncFieldsToInputs();
+      renderFieldsPreview();
+      showToast('Đã cập nhật câu kết luận theo kết quả đo!', 'success');
+    }
+
+    function saveToLocalStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        showToast('Đã lưu mẫu biên bản vào trình duyệt!', 'success');
+      } catch (err) {
+        showToast('Không thể lưu vào trình duyệt (bộ nhớ đầy hoặc bị chặn).', 'warning');
+      }
+    }
+
+    function loadSamplePreset() {
+      appState = getDefaultSampleData();
+      document.getElementById('delta-sign-mode').value = 'dev_minus_std';
+      document.getElementById('tolerance-mode').value = 'manual';
+      syncFieldsToInputs();
+      renderStandards();
+      renderAllMeasurementTables();
+      showToast('Đã nạp lại dữ liệu mẫu UI 2012 (Số 207.26)', 'info');
+    }
+
+    function clearMeasurementValues() {
+      ['voltage', 'current', 'power'].forEach((k) => {
+        appState.tables[k].forEach((row) => {
+          row.measured = '';
+          row.standard = '';
+        });
+      });
+      renderAllMeasurementTables();
+      showToast('Đã xóa trắng các cột giá trị đo để nhập mới', 'info');
+    }
+
+    function triggerPrint() {
+      window.print();
+    }
+
+    /* =========================================================================
+       KHỞI TẠO ỨNG DỤNG KHI TẢI TRANG
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      // Thử khôi phục cấu hình đã lưu trước đó nếu có
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.fields && parsed.standards && parsed.tables) {
+            appState = parsed;
+          }
+        }
+      } catch (e) {
+        appState = getDefaultSampleData();
+      }
+
+      // Lắng nghe sự kiện nhập liệu đồng bộ real-time cho tất cả trường chung
+      document.querySelectorAll('.form-sync').forEach((el) => {
+        el.addEventListener('input', (e) => {
+          const key = e.target.getAttribute('data-field');
+          if (key) {
+            appState.fields[key] = e.target.value;
+            renderFieldsPreview();
+          }
+        });
+      });
+
+      syncFieldsToInputs();
+      renderStandards();
+      renderAllMeasurementTables();
+    });
+  </script>
+</body>
+</html>
