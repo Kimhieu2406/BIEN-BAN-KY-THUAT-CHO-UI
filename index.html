@@ -584,6 +584,28 @@
             </div>
           </div>
 
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-file-arrow-up"></i> Nạp thông số đo từ file (.xlsx / .csv)
+              </span>
+              <button type="button" onclick="downloadMeasurementTemplate()" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold">
+                <i class="fa-solid fa-download mr-1"></i>Tải file mẫu
+              </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                <i class="fa-solid fa-upload mr-1"></i>Chọn file thông số
+                <input type="file" id="meas-file-input" accept=".xlsx,.xls,.csv" onchange="handleMeasurementUpload(event)" class="hidden" />
+              </label>
+              <select id="meas-upload-mode" class="rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white">
+                <option value="replace">Thay toàn bộ bảng đo của biên bản này</option>
+                <option value="append">Thêm vào sau các bảng đo hiện có</option>
+              </select>
+            </div>
+            <p class="text-[11px] text-emerald-800">Các cột: Mục bảng, Số bảng, Nhãn điểm đo, Đơn vị, Điểm đo, Giá trị đo, Giá trị chuẩn, Sai số cho phép, Công thức, Dải đo, Độ phân giải. Các dòng có cùng "Mục bảng" sẽ nằm trong một bảng.</p>
+          </div>
+
           <div class="bg-indigo-50/80 border border-indigo-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <span class="text-xs font-bold text-indigo-900 block">
@@ -2334,6 +2356,118 @@
 
       renderDocSelector();
       renderPreviewSheets();
+    }
+
+    /* =========================================================================
+       10. NẠP THÔNG SỐ ĐO TỪ FILE EXCEL / CSV
+       ========================================================================= */
+    const MEAS_TEMPLATE_HEADERS = [
+      'Mục bảng', 'Số bảng', 'Nhãn điểm đo', 'Đơn vị', 'Điểm đo', 'Giá trị đo',
+      'Giá trị chuẩn', 'Sai số cho phép', 'Công thức', 'Dải đo', 'Độ phân giải'
+    ];
+
+    function downloadMeasurementTemplate() {
+      const sample = ['3.1 Kiểm tra thông số đo lường:', 'Bảng 1', 'Điểm kiểm tra', 'V', '1', '10', '10', '', '', '', ''];
+      const esc = (v) => {
+        const s = String(v ?? '');
+        return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const csv = [MEAS_TEMPLATE_HEADERS, sample].map((r) => r.map(esc).join(',')).join('\r\n');
+      saveBlobAsFile(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }), 'Mau_Thong_So_Do.csv');
+      showToast('Đã tải file mẫu thông số đo!', 'success');
+    }
+
+    // Chuyển các dòng trong file thành danh sách bảng đo (giống cấu trúc sections của biên bản)
+    function parseMeasurementRows(rawRows) {
+      const sectionsMap = new Map();
+      let lastTitle = '';
+
+      rawRows.forEach((rawObj) => {
+        const normRow = {};
+        Object.keys(rawObj).forEach((k) => {
+          normRow[normalizeHeaderKey(k)] = rawObj[k];
+        });
+
+        const point = getColValue(normRow, ['diem_do', 'thanh_do']);
+        const measured = getColValue(normRow, ['gia_tri_do']);
+        const standard = getColValue(normRow, ['gia_tri_chuan']);
+        if (!point && !measured && !standard) return;
+
+        // Dòng không ghi "Mục bảng" thì thuộc bảng của dòng trước đó
+        const title =
+          getColValue(normRow, ['muc_bang', 'ten_bang']) ||
+          lastTitle ||
+          '3.1 Kiểm tra thông số đo lường:';
+        lastTitle = title;
+
+        if (!sectionsMap.has(title)) {
+          sectionsMap.set(title, {
+            title,
+            tableNumber: getColValue(normRow, ['so_bang']) || `Bảng ${sectionsMap.size + 1}`,
+            pointLabel: getColValue(normRow, ['nhan_diem_do']) || 'Điểm kiểm tra',
+            unit: getColValue(normRow, ['don_vi']),
+            rows: []
+          });
+        }
+        const sec = sectionsMap.get(title);
+        const prev = sec.rows[sec.rows.length - 1] || {};
+
+        sec.rows.push({
+          point,
+          measured,
+          standard,
+          tolerance: getColValue(normRow, ['sai_so_cho_phep']),
+          formula: getColValue(normRow, ['cong_thuc', 'cong_thuc_chuan']) || prev.formula || '',
+          range: getColValue(normRow, ['dai_do', 'dai_do_range', 'range']) || prev.range || '',
+          digit: getColValue(normRow, ['do_phan_giai', 'do_phan_giai_digit', 'digit']) || prev.digit || ''
+        });
+      });
+
+      return Array.from(sectionsMap.values());
+    }
+
+    function handleMeasurementUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('Thư viện đọc file chưa tải xong, vui lòng kiểm tra kết nối mạng.', 'warning');
+        return;
+      }
+      const mode = document.getElementById('meas-upload-mode').value;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+          const parsed = parseMeasurementRows(rawRows);
+
+          if (parsed.length === 0) {
+            showToast('Không tìm thấy dòng thông số đo nào trong file.', 'warning');
+            return;
+          }
+
+          const doc = getActiveDoc();
+          if (mode === 'append') {
+            doc.sections.push(...parsed);
+          } else {
+            doc.sections = parsed;
+          }
+          if (doc.fields.autoConclusion) {
+            doc.fields.conclusion = buildConclusionSentence(doc);
+          }
+
+          const pointCount = parsed.reduce((sum, sec) => sum + sec.rows.length, 0);
+          renderAllUI();
+          showToast(`Đã nạp ${pointCount} điểm đo trong ${parsed.length} bảng!`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Không đọc được file. Vui lòng kiểm tra định dạng.', 'warning');
+        }
+      };
+      reader.readAsArrayBuffer(file);
     }
 
     function addMeasurementRow(sIdx) {
