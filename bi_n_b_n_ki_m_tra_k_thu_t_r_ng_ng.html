@@ -6,13 +6,13 @@
   <title>BIÊN BẢN KIỂM TRA KỸ THUẬT - RẠNG ĐÔNG (XƯỞNG LED - ĐIỆN TỬ &amp; TBCS)</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- SheetJS (xlsx) để đọc và xuất file Excel 1 sheet -->
+  <!-- SheetJS (xlsx) để đọc và xuất file Excel 1 sheet & hàng loạt -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <!-- Font Awesome cho icon giao diện điều khiển -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
     /* =========================================================================
-       THIẾT LẬP CHUNG & TỐI ƯU KHỔ IN A4 (ĐƠN LẺ & HÀNG LOẠT)
+       THIẾT LẬP CHUNG & TỐI ƯU KHỔ IN A4 TỰ ĐỘNG CHIA TRANG (1, 2, 3, 4...)
        ========================================================================= */
     * {
       box-sizing: border-box;
@@ -26,7 +26,6 @@
       padding: 0;
     }
 
-    /* Thanh cuộn gọn gàng cho giao diện làm việc */
     ::-webkit-scrollbar {
       width: 7px;
       height: 7px;
@@ -42,35 +41,52 @@
       background: #94a3b8;
     }
 
-    /* Tờ giấy A4 mô phỏng trực tiếp */
+    /* Mỗi tờ A4 chuẩn 210mm x 297mm trên màn hình xem trước */
     .a4-sheet {
       width: 210mm;
-      min-height: 297mm;
+      height: 297mm;
       background: #ffffff;
       color: #000000;
       font-family: Arial, Helvetica, sans-serif;
-      font-size: 9.5pt;
-      line-height: 1.25;
-      padding: 6.5mm 8mm 8mm 8mm;
-      margin: 0 auto 22px auto;
+      font-size: 9.2pt;
+      line-height: 1.22;
+      padding: 7mm 8mm 7mm 8mm;
+      margin: 0 auto 20px auto;
       box-shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
       position: relative;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      overflow: hidden;
+    }
+
+    /* Hộp đo chiều cao ẩn dùng để tính toán phân trang chính xác theo mm/px */
+    .a4-measure-sandbox {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 194mm; /* 210mm - 8mm*2 */
+      visibility: hidden;
+      pointer-events: none;
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 9.2pt;
+      line-height: 1.22;
+      color: #000000;
     }
 
     .a4-body {
-      flex: 1 0 auto;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
     }
 
     /* Khối thông tin hành chính không kẻ lưới ô phụ */
     .ungridded-meta-box {
       border-top: 0.9pt solid #000000;
       border-bottom: 0.9pt solid #000000;
-      padding: 3px 0 4px 0;
-      font-size: 9.1pt;
-      line-height: 1.28;
+      padding: 2.5px 0 3.5px 0;
+      font-size: 9pt;
+      line-height: 1.24;
     }
 
     .meta-row-split {
@@ -78,7 +94,7 @@
       justify-content: space-between;
       align-items: baseline;
       gap: 10px;
-      padding: 1.2px 2px;
+      padding: 1px 2px;
     }
 
     .meta-left-group {
@@ -111,7 +127,7 @@
       display: flex;
       align-items: baseline;
       gap: 6px;
-      padding: 1.2px 2px;
+      padding: 1px 2px;
     }
 
     .ungridded-block-label {
@@ -124,7 +140,7 @@
       flex: 1;
       min-width: 0;
       white-space: pre-line;
-      line-height: 1.24;
+      line-height: 1.2;
       word-wrap: break-word;
       overflow-wrap: break-word;
     }
@@ -134,19 +150,19 @@
       width: 100%;
       border-collapse: collapse;
       table-layout: fixed;
-      font-size: 8.6pt;
+      font-size: 8.5pt;
     }
     .std-table th {
       font-weight: bold;
       text-align: center;
       background-color: #ffffff;
       border: 0.8pt solid #000000;
-      padding: 2.5px 4px;
-      line-height: 1.18;
+      padding: 2px 4px;
+      line-height: 1.16;
     }
     .std-table td {
       border: 0.8pt solid #000000;
-      padding: 2.4px 5px;
+      padding: 2px 5px;
       vertical-align: middle;
       word-wrap: break-word;
       overflow-wrap: break-word;
@@ -157,22 +173,22 @@
       width: 100%;
       border-collapse: collapse;
       table-layout: fixed;
-      font-size: 8.7pt;
+      font-size: 8.6pt;
     }
     .meas-table th {
       font-weight: normal;
       text-align: center;
       border: 0.75pt solid #000000;
       padding: 2px 3px;
-      line-height: 1.16;
+      line-height: 1.14;
       word-wrap: break-word;
       overflow-wrap: break-word;
     }
     .meas-table td {
       border: 0.75pt solid #000000;
-      padding: 1.8px 4px;
+      padding: 1.6px 4px;
       text-align: center;
-      height: 18px;
+      height: 17px;
       word-wrap: break-word;
       overflow-wrap: break-word;
     }
@@ -192,13 +208,13 @@
       align-items: center;
       border-top: 0.75pt solid #000000;
       padding-top: 3px;
-      margin-top: 6px;
-      font-size: 8.4pt;
+      margin-top: 5px;
+      font-size: 8.3pt;
       color: #000000;
     }
 
     /* =========================================================================
-       QUY TẮC IN ẤN / XUẤT PDF (@media print) — BẢO TOÀN 100% NỘI DUNG
+       QUY TẮC IN ẤN / XUẤT PDF (@media print) — MỖI .a4-sheet LÀ 1 TRANG IN A4
        ========================================================================= */
     @page {
       size: A4 portrait;
@@ -216,12 +232,11 @@
         overflow: visible !important;
       }
 
-      /* Ẩn toàn bộ phần điều khiển, thanh công cụ, thông báo */
-      .no-print {
+      .no-print,
+      .a4-measure-sandbox {
         display: none !important;
       }
 
-      /* Mở rộng toàn bộ khung bao ngoài để không cắt mất bất kỳ nội dung nào */
       #app-layout,
       #preview-pane,
       #sheets-container {
@@ -237,16 +252,21 @@
         position: static !important;
       }
 
+      /* Khớp vùng in hữu dụng 297mm - 14mm margin = 283mm để chân trang nằm sát đáy mỗi tờ A4 */
       .a4-sheet {
         width: 100% !important;
-        min-height: auto !important;
-        height: auto !important;
+        height: 282.5mm !important;
+        min-height: 282.5mm !important;
+        max-height: 282.5mm !important;
         box-shadow: none !important;
         margin: 0 !important;
         padding: 0 !important;
-        font-size: 8.8pt !important;
-        line-height: 1.18 !important;
-        display: block !important;
+        font-size: 9pt !important;
+        line-height: 1.2 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        overflow: hidden !important;
         page-break-after: always;
         break-after: page;
       }
@@ -256,35 +276,12 @@
         break-after: auto;
       }
 
-      .ungridded-meta-box {
-        font-size: 8.7pt !important;
-        line-height: 1.2 !important;
-        padding: 2px 0 3px 0 !important;
-      }
-
-      .std-table, .meas-table {
-        font-size: 8.3pt !important;
-      }
-
-      .meas-table td {
-        height: 16px !important;
-        padding: 1.4px 3px !important;
-      }
-
-      .doc-footer {
-        margin-top: 6px !important;
-        padding-top: 2.5px !important;
-        font-size: 8pt !important;
-      }
-
-      /* Đưa màu cảnh báo về đen trắng chuẩn mực khi in */
       .row-out-of-spec {
         background-color: transparent !important;
         color: #000000 !important;
         font-weight: normal !important;
       }
 
-      /* Tránh ngắt dòng giữa chừng trong 1 hàng bảng hoặc vùng chữ ký */
       tr, .avoid-break, .doc-footer {
         break-inside: avoid;
         page-break-inside: avoid;
@@ -302,21 +299,26 @@
       </div>
       <div>
         <h1 class="text-sm sm:text-base font-bold leading-tight">BIÊN BẢN KIỂM TRA KỸ THUẬT - RẠNG ĐÔNG (XƯỞNG LED - ĐIỆN TỬ &amp; TBCS)</h1>
-        <p class="text-xs text-slate-300 hidden sm:block">Biểu mẫu RÐ.QT14.BM 07 (Ban hành lần 3) • Nạp Excel 1 Sheet • Tự động tính Δ, -Δ, ±[Δ] • In A4 đơn lẻ &amp; hàng loạt</p>
+        <p class="text-xs text-slate-300 hidden sm:block">Biểu mẫu RÐ.QT14.BM 07 (Ban hành lần 3) • Tự động chia trang A4 (1, 2, 3...) • Nạp/Xuất Excel hàng loạt</p>
       </div>
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
       <button type="button" onclick="downloadSampleExcel1Sheet()" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm" title="Tải file Excel mẫu 1 sheet (BienBan_Thang)">
         <i class="fa-solid fa-file-excel"></i>
-        <span>Tải Excel mẫu (1 Sheet)</span>
+        <span>Tải file Excel mẫu (1 Sheet)</span>
       </button>
 
       <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm" title="Nạp file Excel (.xlsx / .csv) danh sách biên bản trong tháng">
         <i class="fa-solid fa-file-import"></i>
-        <span>Nạp Excel tháng</span>
+        <span>Nhập file Excel (.xlsx)</span>
         <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="hidden" />
       </label>
+
+      <button type="button" onclick="exportBatchExcelWorkbook()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm" title="Xuất file Excel hàng loạt gồm 3 tab tổng hợp, chi tiết và thống kê nhóm thiết bị">
+        <i class="fa-solid fa-file-export"></i>
+        <span>Xuất Excel hàng loạt (.xlsx)</span>
+      </button>
 
       <button type="button" onclick="saveToLocalStorage()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="Lưu toàn bộ danh sách biên bản và logo vào trình duyệt">
         <i class="fa-solid fa-floppy-disk"></i>
@@ -330,41 +332,70 @@
     </div>
   </header>
 
-  <!-- HỘP THÔNG BÁO TRẠNG THÁI (THAY THẾ ALERT) -->
-  <div id="toast-box" class="no-print fixed bottom-4 right-4 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-2">
-    <div id="toast-content" class="bg-slate-800 text-white text-sm px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2">
-      <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
-      <span id="toast-text">Đã lưu dữ liệu!</span>
-    </div>
+  <!-- THÔNG BÁO NHANH (TOAST) -->
+  <div id="toast-box" class="no-print fixed bottom-4 right-4 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm flex items-center gap-2.5 transition-all duration-300 opacity-0 translate-y-2 pointer-events-none">
+    <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toast-text">Đã lưu</span>
   </div>
 
-  <!-- BỐ CỤC CHÍNH 2 CỘT -->
-  <main id="app-layout" class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+  <!-- HỘP ĐO CHIỀU CAO ẨN ĐỂ TỰ ĐỘNG PHÂN TRANG A4 CHÍNH XÁC -->
+  <div id="a4-measure-sandbox" class="a4-measure-sandbox" aria-hidden="true"></div>
 
-    <!-- =======================================================================
-         CỘT TRÁI: BẢNG ĐIỀU KHIỂN, LOGO, DANH SÁCH THÁNG & CHỈNH SỬA (ẨN KHI IN)
-         ======================================================================= -->
-    <section class="no-print w-full lg:w-[46%] xl:w-[44%] bg-white border-r border-slate-200 flex flex-col lg:h-[calc(100vh-52px)]">
-
-      <!-- KHU VỰC QUẢN LÝ DANH SÁCH BIÊN BẢN & CHẾ ĐỘ IN HÀNG LOẠT -->
+  <!-- BỐ CỤC CHÍNH 2 CỘT: NHẬP LIỆU & XEM TRƯỚC A4 -->
+  <main id="app-layout" class="flex-1 flex flex-col lg:flex-row">
+    <section class="no-print w-full lg:w-[460px] xl:w-[500px] bg-white border-r border-slate-200 flex flex-col lg:h-[calc(100vh-52px)] shrink-0">
+      <!-- KHU VỰC QUẢN LÝ DANH SÁCH BIÊN BẢN, BỘ LỌC & CHẾ ĐỘ IN HÀNG LOẠT -->
       <div class="bg-slate-50 border-b border-slate-200 p-3 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-1.5">
             <span class="text-xs font-bold uppercase tracking-wide text-slate-700">
-              <i class="fa-solid fa-layer-group text-blue-600 mr-1"></i> Biên bản (<span id="doc-count-badge">2</span>)
+              <i class="fa-solid fa-layer-group text-blue-600 mr-1"></i> Biên bản (<span id="doc-count-badge">5</span>)
             </span>
             <button type="button" onclick="addNewEmptyDocument()" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold transition" title="Thêm biên bản mới">
               + Thêm mới
             </button>
-            <button type="button" onclick="resetToDefaultSamples()" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-semibold transition" title="Nạp lại dữ liệu mẫu mặc định (207.26 & 208.26)">
-              Mẫu mặc định
+            <button type="button" onclick="resetToDefaultSamples()" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-semibold transition" title="Nạp lại 5 biên bản mẫu mặc định">
+              5 Mẫu mặc định
             </button>
           </div>
 
           <label class="inline-flex items-center gap-1.5 cursor-pointer bg-white border border-blue-200 px-2.5 py-1 rounded-lg shadow-xs">
             <input type="checkbox" id="batch-preview-toggle" onchange="toggleBatchPreviewMode(this.checked)" class="rounded text-blue-600 focus:ring-blue-500" />
-            <span class="text-xs font-semibold text-blue-800">In tất cả biên bản</span>
+            <span class="text-xs font-semibold text-blue-800">In hàng loạt tất cả</span>
           </label>
+        </div>
+
+        <!-- Chỉ báo phân trang A4 tự động -->
+        <div class="flex items-center justify-between bg-blue-50/80 border border-blue-200/80 rounded-lg px-2.5 py-1.5 text-[11px] text-blue-900">
+          <span class="flex items-center gap-1.5">
+            <i class="fa-solid fa-file-circle-check text-blue-600"></i>
+            <span>Tự động căn vừa khổ A4 &amp; ngắt trang khi nhiều điểm đo</span>
+          </span>
+          <span id="page-split-indicator" class="font-bold bg-white px-2 py-0.5 rounded border border-blue-200 text-blue-700">
+            1 trang A4
+          </span>
+        </div>
+
+        <!-- Bộ lọc theo Tháng, Nhóm thiết bị, Đơn vị sử dụng -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Tháng kiểm tra</label>
+            <select id="filter-month" onchange="applyDocumentFilters()" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="ALL">Tất cả tháng</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Nhóm thiết bị</label>
+            <select id="filter-group" onchange="applyDocumentFilters()" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="ALL">Tất cả nhóm thiết bị</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-0.5">Đơn vị sử dụng</label>
+            <select id="filter-unit" onchange="applyDocumentFilters()" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="ALL">Tất cả đơn vị sử dụng</option>
+            </select>
+          </div>
         </div>
 
         <!-- Danh sách thẻ chọn biên bản -->
@@ -398,7 +429,6 @@
 
         <!-- TAB 1: LOGO CÔNG TY, THÔNG TIN HÀNH CHÍNH & THIẾT BỊ -->
         <div id="tab-info" class="tab-panel space-y-4">
-          <!-- Quản lý Logo Công Ty (Lưu localStorage, đổi & khôi phục mặc định) -->
           <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <h2 class="text-sm font-bold text-rose-900 flex items-center gap-2">
@@ -409,9 +439,7 @@
               </button>
             </div>
             <div class="flex items-center gap-3">
-              <div id="logo-thumb-preview" class="w-16 h-12 rounded-lg bg-white border border-rose-200 flex items-center justify-center overflow-hidden shrink-0 shadow-2xs">
-                <!-- Render thumbnail logo hiện tại -->
-              </div>
+              <div id="logo-thumb-preview" class="w-16 h-12 rounded-lg bg-white border border-rose-200 flex items-center justify-center overflow-hidden shrink-0 shadow-2xs"></div>
               <div class="flex-1 space-y-1">
                 <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition shadow-xs">
                   <i class="fa-solid fa-upload"></i>
@@ -425,7 +453,7 @@
 
           <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-3">
             <h2 class="text-sm font-bold text-blue-900 mb-2.5 flex items-center gap-2">
-              <i class="fa-solid fa-building"></i> Thông tin đầu trang &amp; Số biên bản
+              <i class="fa-solid fa-building"></i> Thông tin đầu trang, Phân loại &amp; Số biên bản
             </h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -435,6 +463,14 @@
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Số biên bản</label>
                 <input type="text" data-field="docNumber" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Tháng kiểm tra (VD: 04/2026)</label>
+                <input type="text" data-field="inspectMonth" placeholder="04/2026" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nhóm thiết bị (Thống kê lô)</label>
+                <input type="text" data-field="deviceGroup" placeholder="Đo công suất & Nguồn AC" class="form-sync w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
               </div>
             </div>
           </div>
@@ -528,14 +564,11 @@
             </button>
           </div>
 
-          <div id="standards-editor-list" class="space-y-3">
-            <!-- Các thẻ chuẩn mẫu được render động bằng JS -->
-          </div>
+          <div id="standards-editor-list" class="space-y-3"></div>
         </div>
 
         <!-- TAB 3: KẾT QUẢ KIỂM TRA & BẢNG ĐO LƯỜNG TỰ ĐỘNG -->
         <div id="tab-meas" class="tab-panel hidden space-y-4">
-          <!-- Kiểm tra cảm quan & chức năng -->
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">1. Kiểm tra bên ngoài</label>
@@ -547,13 +580,12 @@
             </div>
           </div>
 
-          <!-- Thanh trạng thái & thêm bảng đo động -->
           <div class="bg-indigo-50/80 border border-indigo-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <span class="text-xs font-bold text-indigo-900 block">
                 <i class="fa-solid fa-calculator mr-1"></i> Tự động tính Δ, -Δ &amp; ±[Δ]
               </span>
-              <span class="text-[11px] text-indigo-700">Nếu để trống ±[Δ], hệ thống tính theo công thức %rdg + %rng + dgt</span>
+              <span class="text-[11px] text-indigo-700">Khi thêm nhiều điểm đo, hệ thống tự động dàn sang trang 2, 3, 4...</span>
             </div>
             <div class="flex items-center gap-2">
               <span id="overall-eval-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
@@ -565,10 +597,7 @@
             </div>
           </div>
 
-          <!-- Danh sách các bảng đo động (3.1, 3.2, 3.3...) -->
-          <div id="dynamic-tables-editor" class="space-y-4">
-            <!-- Render động từng bảng theo Muc_Bang -->
-          </div>
+          <div id="dynamic-tables-editor" class="space-y-4"></div>
         </div>
 
         <!-- TAB 4: KẾT LUẬN & CHỮ KÝ -->
@@ -611,11 +640,11 @@
     </section>
 
     <!-- =======================================================================
-         CỘT PHẢI: KHUNG XEM TRƯỚC BIÊN BẢN CHUẨN A4 (ĐƠN LẺ HOẶC HÀNG LOẠT)
+         CỘT PHẢI: KHUNG XEM TRƯỚC BIÊN BẢN CHUẨN A4 (TỰ ĐỘNG CHIA TRANG 1, 2, 3...)
          ======================================================================= -->
     <section id="preview-pane" class="flex-1 bg-slate-200/80 p-3 sm:p-6 overflow-auto lg:h-[calc(100vh-52px)]">
       <div id="sheets-container">
-        <!-- Các tờ biên bản A4 sẽ được render động tại đây -->
+        <!-- Các tờ biên bản A4 (tự chia trang 1, 2, 3...) sẽ được render tại đây -->
       </div>
     </section>
 
@@ -623,9 +652,9 @@
 
   <script>
     /* =========================================================================
-       1. KHỞI TẠO DỮ LIỆU MẪU (BÁO CÁO 207.26 & 208.26) & LOGO MẶC ĐỊNH
+       1. KHỞI TẠO DỮ LIỆU MẪU (5 BIÊN BẢN: 207.26, 208.26, 209.26, 241.26, 242.26)
        ========================================================================= */
-    const STORAGE_KEY = 'rangdong_bbkt_1sheet_batch_v3';
+    const STORAGE_KEY = 'rangdong_bbkt_1sheet_batch_v5';
     const LOGO_STORAGE_KEY = 'rangdong_bbkt_company_logo_v1';
 
     const DEFAULT_LOGO_SVG =
@@ -637,12 +666,27 @@
 
     let customLogoDataUrl = '';
 
+    function deriveMonthFromDate(dateStr, fallback = '04/2026') {
+      const cleaned = String(dateStr || '').replace(/^'+/, '').trim();
+      const m = cleaned.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (m) {
+        return `${m[2].padStart(2, '0')}/${m[3]}`;
+      }
+      const m2 = cleaned.match(/(\d{1,2})[\/\-](\d{4})/);
+      if (m2) {
+        return `${m2[1].padStart(2, '0')}/${m2[2]}`;
+      }
+      return fallback;
+    }
+
     function createSampleDocuments() {
-      // Biên bản 1: Số 207.26 - Thiết bị đo công suất xoay chiều UI 2012
+      // 1. Biên bản 207.26 (Tháng 04/2026 - Đo công suất & Nguồn AC)
       const doc1 = {
         fields: {
           subUnit: 'Xưởng LED - Điện tử & TBCS',
           docNumber: '207.26',
+          inspectMonth: '04/2026',
+          deviceGroup: 'Đo công suất & Nguồn AC',
           deviceName: 'Thiết bị đo công suất xoay chiều',
           inspectDate: "'11/4/2026",
           deviceModel: 'UI 2012',
@@ -740,11 +784,13 @@
         ]
       };
 
-      // Biên bản 2: Số 208.26 - Đồng hồ vạn năng số Fluke 8846A
+      // 2. Biên bản 208.26 (Tháng 04/2026 - Đo lường điện vạn năng)
       const doc2 = {
         fields: {
           subUnit: 'Xưởng LED - Điện tử & TBCS',
           docNumber: '208.26',
+          inspectMonth: '04/2026',
+          deviceGroup: 'Đo lường điện vạn năng',
           deviceName: 'Đồng hồ vạn năng số',
           inspectDate: "'12/4/2026",
           deviceModel: 'Fluke 8846A',
@@ -820,12 +866,222 @@
         ]
       };
 
-      return [doc1, doc2];
+      // 3. Biên bản 209.26 (Tháng 04/2026 - Đo quang & Màu sắc LED)
+      const doc3 = {
+        fields: {
+          subUnit: 'Xưởng LED - Điện tử & TBCS',
+          docNumber: '209.26',
+          inspectMonth: '04/2026',
+          deviceGroup: 'Đo quang & Màu sắc LED',
+          deviceName: 'Máy đo độ rọi quang phổ cầm tay',
+          inspectDate: "'15/4/2026",
+          deviceModel: 'CL-500A',
+          inspectUnit: 'B.QLCL',
+          serialCode: '60184211(5.04OPT-XL)',
+          inspectPlace: 'Phòng Đo quang - B.QLCL',
+          manufacturer: 'Nhật Bản',
+          deviceCondition: 'Tốt',
+          tempC: '25',
+          humidityRh: '55',
+          techSpecs:
+            'Dải đo độ rọi: 0.1 lx ~ 100,000 lx; Bước sóng: 360 nm ~ 780 nm\n' +
+            'Độ chính xác độ rọi Ev: ±(2%rdg + 1 digit)\n' +
+            'Độ chính xác tọa độ màu x, y: ±0.0015 (Chuẩn A)',
+          usingUnit: 'Tổ Thử nghiệm LED - Xưởng LED - ĐT & TBCS',
+          inspectMethod: 'QLHT.HDKT18',
+          inspectEquipment: '',
+          externalCheck: 'Bình thường',
+          workingCheck: 'Bình thường',
+          conclusion:
+            'Máy đo độ rọi quang phổ cầm tay CL-500A có số hiệu/ mã hiệu 60184211(5.04OPT-XL) đạt yêu cầu kỹ thuật.',
+          autoConclusion: true,
+          leftSignerRole: 'NGƯỜI THỰC HIỆN',
+          rightSignerRole: 'TRƯỞNG ĐƠN VỊ',
+          leftSignerName: 'LÊ MINH TUẤN',
+          rightSignerName: 'TRẦN HOÀNG TÙNG'
+        },
+        standards: [
+          {
+            code: 'STD-OPT-02\n(5.01STD-XL)',
+            name: 'Đèn chuẩn cường độ sáng & quang thông',
+            model: 'OSRAM Wi41/G',
+            accuracy:
+              'Độ không đảm bảo đo độ rọi: ±0.8%\n' +
+              'Nhiệt độ màu chuẩn: 2856 K ± 10 K',
+            dueDate: '11/2026'
+          }
+        ],
+        sections: [
+          {
+            title: '3.1 Kiểm tra sai số hiển thị độ rọi (Ev):',
+            tableNumber: 'Bảng 1',
+            pointLabel: 'Điểm kiểm tra',
+            unit: 'lx',
+            rows: [
+              { point: '100', measured: '100.8', standard: '100.0', tolerance: '', formula: '2%rdg + 1d', range: '1000', digit: '0.1' },
+              { point: '500', measured: '503.5', standard: '500.0', tolerance: '', formula: '2%rdg + 1d', range: '1000', digit: '0.1' },
+              { point: '1000', measured: '1009.0', standard: '1000.0', tolerance: '', formula: '2%rdg + 1d', range: '10000', digit: '1' }
+            ]
+          },
+          {
+            title: '3.2 Kiểm tra sai số nhiệt độ màu tương quan (CCT):',
+            tableNumber: 'Bảng 2',
+            pointLabel: 'Điểm kiểm tra',
+            unit: 'K',
+            rows: [
+              { point: '2856', measured: '2862', standard: '2856', tolerance: '25.000', formula: '', range: '', digit: '' },
+              { point: '5000', measured: '5014', standard: '5000', tolerance: '40.000', formula: '', range: '', digit: '' }
+            ]
+          }
+        ]
+      };
+
+      // 4. Biên bản 241.26 (Tháng 05/2026 - Đo lường ESD & An toàn điện)
+      const doc4 = {
+        fields: {
+          subUnit: 'Xưởng LED - Điện tử & TBCS',
+          docNumber: '241.26',
+          inspectMonth: '05/2026',
+          deviceGroup: 'Đo lường ESD & An toàn điện',
+          deviceName: 'Máy kiểm tra điện trở tĩnh điện bề mặt',
+          inspectDate: "'08/5/2026",
+          deviceModel: 'ACL-800',
+          inspectUnit: 'B.QLCL',
+          serialCode: 'ESD-2024-019(6.11ESD-XL)',
+          inspectPlace: 'Dây chuyền SMT1 - Xưởng LED',
+          manufacturer: 'Mỹ',
+          deviceCondition: 'Tốt',
+          tempC: '24',
+          humidityRh: '52',
+          techSpecs:
+            'Dải đo điện trở bề mặt: 10^3 Ω ~ 10^12 Ω; Điện áp thử: 10 V / 100 V\n' +
+            'Sai số hiển thị: ±(5%rdg)',
+          usingUnit: 'Tổ SMT - Xưởng LED - ĐT & TBCS',
+          inspectMethod: 'QLHT.HDKT22',
+          inspectEquipment: '',
+          externalCheck: 'Bình thường',
+          workingCheck: 'Bình thường',
+          conclusion:
+            'Máy kiểm tra điện trở tĩnh điện bề mặt ACL-800 có số hiệu/ mã hiệu ESD-2024-019(6.11ESD-XL) đạt yêu cầu kỹ thuật.',
+          autoConclusion: true,
+          leftSignerRole: 'NGƯỜI THỰC HIỆN',
+          rightSignerRole: 'TRƯỞNG ĐƠN VỊ',
+          leftSignerName: 'NGUYỄN VĂN HIẾU',
+          rightSignerName: 'TRẦN HOÀNG TÙNG'
+        },
+        standards: [
+          {
+            code: 'DEC-10G-04\n(6.02STD-XL)',
+            name: 'Hộp điện trở chuẩn cao áp',
+            model: 'IET HRRS-Q-7',
+            accuracy: 'Cấp chính xác: ±0.2% từ 10^3 Ω đến 10^11 Ω',
+            dueDate: '02/2027'
+          }
+        ],
+        sections: [
+          {
+            title: '3.1 Kiểm tra sai số đo điện trở bề mặt (thang MΩ):',
+            tableNumber: 'Bảng 1',
+            pointLabel: 'Điểm kiểm tra',
+            unit: 'MΩ',
+            rows: [
+              { point: '1', measured: '1.02', standard: '1.00', tolerance: '', formula: '5%rdg', range: '10', digit: '0.01' },
+              { point: '10', measured: '10.18', standard: '10.00', tolerance: '', formula: '5%rdg', range: '100', digit: '0.01' },
+              { point: '100', measured: '102.4', standard: '100.0', tolerance: '', formula: '5%rdg', range: '1000', digit: '0.1' }
+            ]
+          }
+        ]
+      };
+
+      // 5. Biên bản 242.26 (Tháng 05/2026 - Đo công suất & Nguồn AC)
+      const doc5 = {
+        fields: {
+          subUnit: 'Xưởng LED - Điện tử & TBCS',
+          docNumber: '242.26',
+          inspectMonth: '05/2026',
+          deviceGroup: 'Đo công suất & Nguồn AC',
+          deviceName: 'Thiết bị đo công suất số',
+          inspectDate: "'14/5/2026",
+          deviceModel: 'WT310E',
+          inspectUnit: 'B.QLCL',
+          serialCode: 'C3WB14022E(3.41CS-XL)',
+          inspectPlace: 'B.QLCL',
+          manufacturer: 'Nhật Bản',
+          deviceCondition: 'Tốt',
+          tempC: '25',
+          humidityRh: '58',
+          techSpecs:
+            'Dải đo U: 15 V ~ 600 V; Dải đo I: 5 mA ~ 20 A\n' +
+            'Sai số cơ bản U, I, P: ±(0.1%rdg + 0.05%rng)',
+          usingUnit: 'Tổ Lắp ráp Đèn LED - Xưởng LED - ĐT & TBCS',
+          inspectMethod: 'QLHT.HDKT10',
+          inspectEquipment: '',
+          externalCheck: 'Bình thường',
+          workingCheck: 'Bình thường',
+          conclusion:
+            'Thiết bị đo công suất số WT310E có số hiệu/ mã hiệu C3WB14022E(3.41CS-XL) đạt yêu cầu kỹ thuật.',
+          autoConclusion: true,
+          leftSignerRole: 'NGƯỜI THỰC HIỆN',
+          rightSignerRole: 'TRƯỞNG ĐƠN VỊ',
+          leftSignerName: 'LÊ MINH TUẤN',
+          rightSignerName: 'TRẦN HOÀNG TÙNG'
+        },
+        standards: [
+          {
+            code: 'G103508CJ1331113\n(2.3 CS-XL)',
+            name: 'Thiết bị đo công suất xoay chiều',
+            model: 'PF2010',
+            accuracy: 'AC: Điện áp ±(0.04%rdg + 0.08%rng + 1d); Dòng ±(0.04%rdg + 0.04%rng + 1d)',
+            dueDate: '3/2027'
+          }
+        ],
+        sections: [
+          {
+            title: '3.1 Kiểm tra sai số hiển thị đo điện áp (AC 50Hz):',
+            tableNumber: 'Bảng 1',
+            pointLabel: 'Điểm kiểm tra',
+            unit: 'V',
+            rows: [
+              { point: '110', measured: '110.05', standard: '110.00', tolerance: '', formula: '0.1%rdg + 0.05%rng', range: '150', digit: '0.01' },
+              { point: '220', measured: '220.11', standard: '220.00', tolerance: '', formula: '0.1%rdg + 0.05%rng', range: '300', digit: '0.01' }
+            ]
+          },
+          {
+            title: '3.2 Kiểm tra sai số hiển thị đo công suất (điện áp 220V):',
+            tableNumber: 'Bảng 2',
+            pointLabel: 'Thanh đo',
+            unit: 'W',
+            rows: [
+              { point: '20', measured: '20.02', standard: '20.00', tolerance: '', formula: '0.1%rdg + 0.05%rng', range: '150', digit: '0.01' },
+              { point: '100', measured: '100.08', standard: '100.00', tolerance: '', formula: '0.1%rdg + 0.05%rng', range: '150', digit: '0.01' }
+            ]
+          }
+        ]
+      };
+
+      return [doc1, doc2, doc3, doc4, doc5];
     }
 
     let documents = createSampleDocuments();
     let activeDocIndex = 0;
     let isBatchPreview = false;
+    let filterMonth = 'ALL';
+    let filterGroup = 'ALL';
+    let filterUnit = 'ALL';
+
+    function getFilteredDocEntries() {
+      return documents
+        .map((doc, index) => ({ doc, index }))
+        .filter(({ doc }) => {
+          const m = (doc.fields.inspectMonth || deriveMonthFromDate(doc.fields.inspectDate, '')).trim();
+          const g = (doc.fields.deviceGroup || '').trim();
+          const u = (doc.fields.usingUnit || '').trim();
+          if (filterMonth !== 'ALL' && m !== filterMonth) return false;
+          if (filterGroup !== 'ALL' && g !== filterGroup) return false;
+          if (filterUnit !== 'ALL' && u !== filterUnit) return false;
+          return true;
+        });
+    }
 
     /* =========================================================================
        2. QUẢN LÝ LOGO CÔNG TY (TẢI ẢNH, XEM TRƯỚC, KHÔI PHỤC, LOCALSTORAGE)
@@ -1033,6 +1289,29 @@
       return outCount;
     }
 
+    function getDocumentPointStats(doc) {
+      let totalPoints = 0;
+      let passPoints = 0;
+      let failPoints = 0;
+      doc.sections.forEach((sec) => {
+        sec.rows.forEach((row) => {
+          const hasData =
+            String(row.point ?? '').trim() !== '' ||
+            String(row.measured ?? '').trim() !== '' ||
+            String(row.standard ?? '').trim() !== '';
+          if (!hasData) return;
+          totalPoints++;
+          const calc = evaluateMeasurementRow(row);
+          if (calc.isOutOfSpec) {
+            failPoints++;
+          } else {
+            passPoints++;
+          }
+        });
+      });
+      return { totalPoints, passPoints, failPoints };
+    }
+
     function buildConclusionSentence(doc) {
       const outCount = evaluateDocumentStatus(doc);
       const name = (doc.fields.deviceName || '').trim();
@@ -1050,71 +1329,82 @@
     }
 
     /* =========================================================================
-       4. XUẤT FILE EXCEL MẪU 1 SHEET (BienBan_Thang) & ĐỌC FILE EXCEL / CSV
+       4. XUẤT FILE EXCEL MẪU 1 SHEET & XUẤT EXCEL HÀNG LOẠT (3 TABS) & NHẬP EXCEL
        ========================================================================= */
-    function downloadSampleExcel1Sheet() {
-      if (typeof XLSX === 'undefined') {
-        showToast('Thư viện SheetJS chưa tải xong, vui lòng kiểm tra kết nối mạng.', 'warning');
-        return;
-      }
+    const STANDARD_45_HEADERS = [
+      'So_Bien_Ban',
+      'Thang_Kiem_Tra',
+      'Nhom_Thiet_Bi',
+      'Ten_Thiet_Bi',
+      'Kieu',
+      'Ma_Hieu',
+      'Co_So_SX',
+      'Ngay_Kiem_Tra',
+      'Don_Vi_Kiem_Tra',
+      'Noi_Kiem_Tra',
+      'Tinh_Trang',
+      'Nhiet_Do',
+      'Do_Am',
+      'Dac_Tinh_Ky_Thuat',
+      'Don_Vi_Su_Dung',
+      'Phuong_Phap',
+      'Phuong_Tien',
+      'Chuan_1_Ma',
+      'Chuan_1_Ten',
+      'Chuan_1_Kieu',
+      'Chuan_1_Cap_Chinh_Xac',
+      'Chuan_1_Han_HC',
+      'Chuan_2_Ma',
+      'Chuan_2_Ten',
+      'Chuan_2_Kieu',
+      'Chuan_2_Cap_Chinh_Xac',
+      'Chuan_2_Han_HC',
+      'Kiem_Tra_Ben_Ngoai',
+      'Kiem_Tra_Lam_Viec',
+      'Muc_Bang',
+      'So_Bang',
+      'Nhan_Diem_Do',
+      'Don_Vi',
+      'Diem_Do',
+      'Gia_Tri_Do',
+      'Gia_Tri_Chuan',
+      'Sai_So_Cho_Phep',
+      'Cong_Thuc_Chuan',
+      'Dai_Do_Range',
+      'Do_Phan_Giai_Digit',
+      'Delta_Tinh_Toan',
+      'Hieu_Dinh_Tru_Delta',
+      'Danh_Gia_Dat_Khong_Dat',
+      'Nguoi_Thuc_Hien',
+      'Truong_Don_Vi'
+    ];
 
-      const headers = [
-        'So_Bien_Ban',
-        'Ten_Thiet_Bi',
-        'Kieu',
-        'Ma_Hieu',
-        'Co_So_SX',
-        'Ngay_Kiem_Tra',
-        'Don_Vi_Kiem_Tra',
-        'Noi_Kiem_Tra',
-        'Tinh_Trang',
-        'Nhiet_Do',
-        'Do_Am',
-        'Dac_Tinh_Ky_Thuat',
-        'Don_Vi_Su_Dung',
-        'Phuong_Phap',
-        'Phuong_Tien',
-        'Chuan_1_Ma',
-        'Chuan_1_Ten',
-        'Chuan_1_Kieu',
-        'Chuan_1_Cap_Chinh_Xac',
-        'Chuan_1_Han_HC',
-        'Chuan_2_Ma',
-        'Chuan_2_Ten',
-        'Chuan_2_Kieu',
-        'Chuan_2_Cap_Chinh_Xac',
-        'Chuan_2_Han_HC',
-        'Kiem_Tra_Ben_Ngoai',
-        'Kiem_Tra_Lam_Viec',
-        'Muc_Bang',
-        'So_Bang',
-        'Nhan_Diem_Do',
-        'Don_Vi',
-        'Diem_Do',
-        'Gia_Tri_Do',
-        'Gia_Tri_Chuan',
-        'Sai_So_Cho_Phep',
-        'Cong_Thuc_Chuan',
-        'Dai_Do_Range',
-        'Do_Phan_Giai_Digit',
-        'Nguoi_Thuc_Hien',
-        'Truong_Don_Vi'
-      ];
+    function buildBienBanThangSheetRows(docList) {
+      const rowsData = [STANDARD_45_HEADERS];
 
-      const sampleDocs = createSampleDocuments();
-      const rowsData = [headers];
-
-      sampleDocs.forEach((doc) => {
+      docList.forEach((doc) => {
         const f = doc.fields;
         const s1 = doc.standards[0] || {};
         const s2 = doc.standards[1] || {};
+        const monthVal = f.inspectMonth || deriveMonthFromDate(f.inspectDate, '');
+        const groupVal = f.deviceGroup || 'Chưa phân nhóm';
         let isFirstRowOfDoc = true;
 
         doc.sections.forEach((sec) => {
           sec.rows.forEach((r) => {
+            const calc = evaluateMeasurementRow(r);
+            const evalLabel =
+              calc.deltaStr === ''
+                ? ''
+                : calc.isOutOfSpec
+                ? 'Không đạt'
+                : 'Đạt';
+
             if (isFirstRowOfDoc) {
               rowsData.push([
                 f.docNumber,
+                monthVal,
+                groupVal,
                 f.deviceName,
                 f.deviceModel,
                 f.serialCode,
@@ -1152,6 +1442,9 @@
                 r.formula,
                 r.range,
                 r.digit,
+                calc.deltaStr,
+                calc.corrStr,
+                evalLabel,
                 f.leftSignerName,
                 f.rightSignerName
               ]);
@@ -1159,6 +1452,8 @@
             } else {
               rowsData.push([
                 f.docNumber,
+                monthVal,
+                groupVal,
                 '', '', '', '', '', '', '', '', '', '', '', '', '', '',
                 '', '', '', '', '',
                 '', '', '', '', '',
@@ -1174,6 +1469,9 @@
                 r.formula,
                 r.range,
                 r.digit,
+                calc.deltaStr,
+                calc.corrStr,
+                evalLabel,
                 '', ''
               ]);
             }
@@ -1181,23 +1479,157 @@
         });
       });
 
+      return rowsData;
+    }
+
+    function downloadSampleExcel1Sheet() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Thư viện SheetJS chưa tải xong, vui lòng kiểm tra kết nối mạng.', 'warning');
+        return;
+      }
+
+      const sampleDocs = createSampleDocuments();
+      const rowsData = buildBienBanThangSheetRows(sampleDocs);
+
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.aoa_to_sheet(rowsData);
 
-      ws['!cols'] = [
-        { wch: 13 }, { wch: 28 }, { wch: 14 }, { wch: 22 }, { wch: 14 },
-        { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 10 },
-        { wch: 10 }, { wch: 35 }, { wch: 26 }, { wch: 15 }, { wch: 16 },
-        { wch: 22 }, { wch: 24 }, { wch: 12 }, { wch: 34 }, { wch: 12 },
-        { wch: 22 }, { wch: 20 }, { wch: 12 }, { wch: 30 }, { wch: 12 },
-        { wch: 15 }, { wch: 15 }, { wch: 38 }, { wch: 10 }, { wch: 15 },
-        { wch: 8 }, { wch: 10 }, { wch: 12 }, { wch: 12 }, { wch: 15 },
-        { wch: 24 }, { wch: 13 }, { wch: 15 }, { wch: 20 }, { wch: 20 }
-      ];
-
+      ws['!cols'] = STANDARD_45_HEADERS.map((h) => ({ wch: Math.max(h.length + 3, 14) }));
       XLSX.utils.book_append_sheet(wb, ws, 'BienBan_Thang');
       XLSX.writeFile(wb, 'Mau_Bien_Ban_Thang_1Sheet.xlsx');
       showToast('Đã tải xuống file Mau_Bien_Ban_Thang_1Sheet.xlsx!', 'success');
+    }
+
+    function exportBatchExcelWorkbook() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Thư viện SheetJS chưa tải xong, vui lòng kiểm tra kết nối mạng.', 'warning');
+        return;
+      }
+
+      const filteredEntries = getFilteredDocEntries();
+      const targetDocs = filteredEntries.length > 0 ? filteredEntries.map((e) => e.doc) : documents;
+
+      const wb = XLSX.utils.book_new();
+
+      // TAB 1: Danh_Muc_Va_Loc_Hang_Loat
+      const summaryHeaders = [
+        'STT',
+        'So_Bien_Ban',
+        'Thang_Kiem_Tra',
+        'Nhom_Thiet_Bi',
+        'Ten_Thiet_Bi',
+        'Kieu',
+        'Ma_Hieu',
+        'Ngay_Kiem_Tra',
+        'Don_Vi_Su_Dung',
+        'Tong_Diem_Do',
+        'So_Diem_Dat',
+        'So_Diem_Khong_Dat',
+        'Ket_Qua_Chung',
+        'Ket_Luan',
+        'Nguoi_Thuc_Hien',
+        'Truong_Don_Vi'
+      ];
+      const summaryRows = [summaryHeaders];
+      targetDocs.forEach((doc, idx) => {
+        const f = doc.fields;
+        const stats = getDocumentPointStats(doc);
+        const overallStatus = stats.failPoints === 0 ? 'ĐẠT' : 'KHÔNG ĐẠT';
+        summaryRows.push([
+          idx + 1,
+          f.docNumber,
+          f.inspectMonth || deriveMonthFromDate(f.inspectDate, ''),
+          f.deviceGroup || 'Chưa phân nhóm',
+          f.deviceName,
+          f.deviceModel,
+          f.serialCode,
+          f.inspectDate,
+          f.usingUnit,
+          stats.totalPoints,
+          stats.passPoints,
+          stats.failPoints,
+          overallStatus,
+          f.conclusion,
+          f.leftSignerName,
+          f.rightSignerName
+        ]);
+      });
+      const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+      wsSummary['!cols'] = [
+        { wch: 6 }, { wch: 13 }, { wch: 15 }, { wch: 26 }, { wch: 30 },
+        { wch: 14 }, { wch: 22 }, { wch: 14 }, { wch: 28 }, { wch: 14 },
+        { wch: 13 }, { wch: 17 }, { wch: 15 }, { wch: 48 }, { wch: 20 }, { wch: 20 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsSummary, 'Danh_Muc_Va_Loc_Hang_Loat');
+
+      // TAB 2: BienBan_Thang
+      const detailRows = buildBienBanThangSheetRows(targetDocs);
+      const wsDetail = XLSX.utils.aoa_to_sheet(detailRows);
+      wsDetail['!cols'] = STANDARD_45_HEADERS.map((h) => ({ wch: Math.max(h.length + 3, 14) }));
+      XLSX.utils.book_append_sheet(wb, wsDetail, 'BienBan_Thang');
+
+      // TAB 3: Thong_Ke_Theo_Loai_Thiet_Bi
+      const groupMap = new Map();
+      targetDocs.forEach((doc) => {
+        const grp = (doc.fields.deviceGroup || 'Chưa phân nhóm').trim();
+        const stats = getDocumentPointStats(doc);
+        if (!groupMap.has(grp)) {
+          groupMap.set(grp, {
+            group: grp,
+            docCount: 0,
+            docPass: 0,
+            docFail: 0,
+            totalPoints: 0,
+            passPoints: 0,
+            failPoints: 0
+          });
+        }
+        const entry = groupMap.get(grp);
+        entry.docCount++;
+        if (stats.failPoints === 0) entry.docPass++;
+        else entry.docFail++;
+        entry.totalPoints += stats.totalPoints;
+        entry.passPoints += stats.passPoints;
+        entry.failPoints += stats.failPoints;
+      });
+
+      const statsHeaders = [
+        'STT',
+        'Nhom_Thiet_Bi',
+        'So_Luong_Bien_Ban',
+        'Bien_Ban_Dat',
+        'Bien_Ban_Khong_Dat',
+        'Tong_Diem_Do',
+        'Diem_Do_Dat',
+        'Diem_Do_Khong_Dat',
+        'Ty_Le_Dat_Diem_Do (%)'
+      ];
+      const statsRows = [statsHeaders];
+      Array.from(groupMap.values()).forEach((g, idx) => {
+        const rate = g.totalPoints > 0 ? ((g.passPoints / g.totalPoints) * 100).toFixed(2) : '100.00';
+        statsRows.push([
+          idx + 1,
+          g.group,
+          g.docCount,
+          g.docPass,
+          g.docFail,
+          g.totalPoints,
+          g.passPoints,
+          g.failPoints,
+          Number(rate)
+        ]);
+      });
+      const wsStats = XLSX.utils.aoa_to_sheet(statsRows);
+      wsStats['!cols'] = [
+        { wch: 6 }, { wch: 30 }, { wch: 19 }, { wch: 15 }, { wch: 19 },
+        { wch: 15 }, { wch: 14 }, { wch: 18 }, { wch: 22 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsStats, 'Thong_Ke_Theo_Loai_Thiet_Bi');
+
+      const suffix = filterMonth !== 'ALL' ? `_${filterMonth.replace('/', '-')}` : '';
+      const fileName = `Xuat_Hang_Loat_Bien_Ban_Rang_Dong${suffix}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+      showToast(`Đã xuất file ${fileName} (${targetDocs.length} biên bản, 3 tab)!`, 'success');
     }
 
     function normalizeHeaderKey(raw) {
@@ -1264,12 +1696,22 @@
             const rawHum = getColValue(normRow, ['do_am', 'humidity_rh']) || (envParsed ? envParsed.humidityRh : '60');
 
             if (!groupedMap.has(docNum)) {
+              const rawInspectDate = getColValue(normRow, ['ngay_kiem_tra']);
+              const rawMonth =
+                getColValue(normRow, ['thang_kiem_tra', 'thang']) ||
+                deriveMonthFromDate(rawInspectDate, '04/2026');
+              const rawGroup =
+                getColValue(normRow, ['nhom_thiet_bi', 'loai_thiet_bi']) ||
+                'Thiết bị đo lường chung';
+
               groupedMap.set(docNum, {
                 fields: {
                   subUnit: getColValue(normRow, ['don_vi_truc_thuoc', 'xuong']) || 'Xưởng LED - Điện tử & TBCS',
                   docNumber: docNum,
+                  inspectMonth: rawMonth,
+                  deviceGroup: rawGroup,
                   deviceName: getColValue(normRow, ['ten_thiet_bi']),
-                  inspectDate: getColValue(normRow, ['ngay_kiem_tra']),
+                  inspectDate: rawInspectDate,
                   deviceModel: getColValue(normRow, ['kieu', 'model']),
                   inspectUnit: getColValue(normRow, ['don_vi_kiem_tra']) || 'B.QLCL',
                   serialCode: getColValue(normRow, ['ma_hieu', 'so_hieu_ma_hieu', 'so_hieu']),
@@ -1299,6 +1741,8 @@
             const docEntry = groupedMap.get(docNum);
 
             const inheritableFields = [
+              ['inspectMonth', ['thang_kiem_tra', 'thang']],
+              ['deviceGroup', ['nhom_thiet_bi', 'loai_thiet_bi']],
               ['deviceName', ['ten_thiet_bi']],
               ['inspectDate', ['ngay_kiem_tra']],
               ['deviceModel', ['kieu', 'model']],
@@ -1412,6 +1856,9 @@
           }
 
           documents = parsedDocs;
+          filterMonth = 'ALL';
+          filterGroup = 'ALL';
+          filterUnit = 'ALL';
           activeDocIndex = 0;
           renderAllUI();
           showToast(`Đã nạp thành công ${documents.length} biên bản từ file Excel!`, 'success');
@@ -1426,20 +1873,93 @@
     }
 
     /* =========================================================================
-       5. QUẢN LÝ DANH SÁCH BIÊN BẢN & ĐỒNG BỘ GIAO DIỆN
+       5. QUẢN LÝ DANH SÁCH BIÊN BẢN, BỘ LỌC & ĐỒNG BỘ GIAO DIỆN
        ========================================================================= */
     function getActiveDoc() {
       if (!documents[activeDocIndex]) activeDocIndex = 0;
       return documents[activeDocIndex];
     }
 
+    function syncFilterDropdowns() {
+      const monthSel = document.getElementById('filter-month');
+      const groupSel = document.getElementById('filter-group');
+      const unitSel = document.getElementById('filter-unit');
+      if (!monthSel || !groupSel || !unitSel) return;
+
+      const months = new Set();
+      const groups = new Set();
+      const units = new Set();
+
+      documents.forEach((d) => {
+        const m = (d.fields.inspectMonth || deriveMonthFromDate(d.fields.inspectDate, '')).trim();
+        const g = (d.fields.deviceGroup || '').trim();
+        const u = (d.fields.usingUnit || '').trim();
+        if (m) months.add(m);
+        if (g) groups.add(g);
+        if (u) units.add(u);
+      });
+
+      if (filterMonth !== 'ALL' && !months.has(filterMonth)) filterMonth = 'ALL';
+      if (filterGroup !== 'ALL' && !groups.has(filterGroup)) filterGroup = 'ALL';
+      if (filterUnit !== 'ALL' && !units.has(filterUnit)) filterUnit = 'ALL';
+
+      monthSel.innerHTML =
+        `<option value="ALL">Tất cả tháng (${documents.length})</option>` +
+        Array.from(months)
+          .sort()
+          .map((m) => `<option value="${escapeHtml(m)}" ${m === filterMonth ? 'selected' : ''}>Tháng ${escapeHtml(m)}</option>`)
+          .join('');
+
+      groupSel.innerHTML =
+        `<option value="ALL">Tất cả nhóm thiết bị</option>` +
+        Array.from(groups)
+          .sort()
+          .map((g) => `<option value="${escapeHtml(g)}" ${g === filterGroup ? 'selected' : ''}>${escapeHtml(g)}</option>`)
+          .join('');
+
+      unitSel.innerHTML =
+        `<option value="ALL">Tất cả đơn vị sử dụng</option>` +
+        Array.from(units)
+          .sort()
+          .map((u) => `<option value="${escapeHtml(u)}" ${u === filterUnit ? 'selected' : ''}>${escapeHtml(u)}</option>`)
+          .join('');
+    }
+
+    function applyDocumentFilters() {
+      const monthSel = document.getElementById('filter-month');
+      const groupSel = document.getElementById('filter-group');
+      const unitSel = document.getElementById('filter-unit');
+      filterMonth = monthSel ? monthSel.value : 'ALL';
+      filterGroup = groupSel ? groupSel.value : 'ALL';
+      filterUnit = unitSel ? unitSel.value : 'ALL';
+
+      const filtered = getFilteredDocEntries();
+      if (filtered.length > 0 && !filtered.some((e) => e.index === activeDocIndex)) {
+        activeDocIndex = filtered[0].index;
+      }
+      renderAllUI();
+    }
+
     function renderDocSelector() {
+      syncFilterDropdowns();
       const container = document.getElementById('doc-selector-list');
       const countBadge = document.getElementById('doc-count-badge');
-      countBadge.textContent = documents.length;
+      const filteredEntries = getFilteredDocEntries();
+
+      countBadge.textContent =
+        filteredEntries.length === documents.length
+          ? `${documents.length}`
+          : `${filteredEntries.length}/${documents.length}`;
+
       container.innerHTML = '';
 
-      documents.forEach((doc, idx) => {
+      if (filteredEntries.length === 0) {
+        container.innerHTML =
+          '<div class="text-xs text-slate-500 italic py-1 px-2">Không có biên bản nào khớp với bộ lọc hiện tại.</div>';
+        return;
+      }
+
+      filteredEntries.forEach(({ doc, index: idx }) => {
         const isSelected = idx === activeDocIndex;
         const outCount = evaluateDocumentStatus(doc);
         const btn = document.createElement('div');
@@ -1480,8 +2000,10 @@
 
     function addNewEmptyDocument() {
       const sample = createSampleDocuments()[0];
-      const nextNum = `${207 + documents.length}.26`;
+      const nextNum = `${243 + documents.length}.26`;
       sample.fields.docNumber = nextNum;
+      sample.fields.inspectMonth = filterMonth !== 'ALL' ? filterMonth : '05/2026';
+      sample.fields.deviceGroup = filterGroup !== 'ALL' ? filterGroup : 'Đo công suất & Nguồn AC';
       sample.fields.serialCode = '';
       sample.sections.forEach((sec) => {
         sec.rows.forEach((r) => {
@@ -1508,16 +2030,20 @@
 
     function resetToDefaultSamples() {
       documents = createSampleDocuments();
+      filterMonth = 'ALL';
+      filterGroup = 'ALL';
+      filterUnit = 'ALL';
       activeDocIndex = 0;
       renderAllUI();
-      showToast('Đã khôi phục 2 biên bản mẫu mặc định (207.26 & 208.26)', 'info');
+      showToast('Đã khôi phục 5 biên bản mẫu mặc định (04/2026 & 05/2026)', 'info');
     }
 
     function toggleBatchPreviewMode(checked) {
       isBatchPreview = checked;
       renderPreviewSheets();
       if (checked) {
-        showToast(`Đang hiển thị toàn bộ ${documents.length} biên bản để in hàng loạt`, 'info');
+        const count = getFilteredDocEntries().length || documents.length;
+        showToast(`Đang hiển thị ${count} biên bản để xem và in hàng loạt`, 'info');
       }
     }
 
@@ -1830,15 +2356,12 @@
     }
 
     /* =========================================================================
-       7. RENDER TỜ BIÊN BẢN CHUẨN A4 (ĐƠN LẺ HOẶC HÀNG LOẠT + TRANG X/Y)
+       7. BỘ PHÂN TÍCH & TỰ ĐỘNG CHIA TRANG A4 (TRANG 1, 2, 3, 4...)
+       Đo chiều cao thực tế từng khối/hàng bảng bằng sandbox để ngắt trang A4
+       chính xác, lặp lại tiêu đề bảng khi sang trang mới và giữ nguyên chân trang
        ========================================================================= */
-    function buildA4SheetHtml(doc, pageIndex, totalPages) {
+    function buildDocHeaderAndMetaHtml(doc) {
       const f = doc.fields;
-      const compactModel = (f.deviceModel || '').replace(/\s+/g, '');
-      const primaryStdModel =
-        doc.standards && doc.standards[0] && doc.standards[0].model
-          ? doc.standards[0].model.trim()
-          : '';
       const envDisplay = formatEnvironmentString(f);
 
       const standardsRowsHtml = doc.standards
@@ -1848,254 +2371,412 @@
             <td style="text-align: center; white-space: pre-line;">${escapeHtml(st.code)}</td>
             <td style="text-align: left;">${escapeHtml(st.name)}</td>
             <td style="text-align: center;">${escapeHtml(st.model)}</td>
-            <td style="text-align: left; white-space: pre-line; line-height: 1.18;">${escapeHtml(st.accuracy)}</td>
+            <td style="text-align: left; white-space: pre-line; line-height: 1.16;">${escapeHtml(st.accuracy)}</td>
             <td style="text-align: center;">${escapeHtml(st.dueDate)}</td>
           </tr>
         `
         )
         .join('');
 
-      const sectionsHtml = doc.sections
-        .map((sec) => {
-          const unitSuffix = sec.unit ? `, ${escapeHtml(sec.unit)}` : '';
-          const col1Header = `${escapeHtml(sec.pointLabel || 'Điểm kiểm tra')}${unitSuffix}`;
-          const col2Header = `Giá trị đo trên<br/>${escapeHtml(compactModel || 'Thiết bị')}${unitSuffix}`;
-          const col3Header = `Giá trị đo trên mẫu<br/>${escapeHtml(primaryStdModel || 'Chuẩn')}${unitSuffix}`;
-          const col4Header = `Sai số của thiết bị đo<br/>Δ${unitSuffix}`;
-          const col5Header = `Sai số cho phép<br/>±[Δ]${unitSuffix}`;
-          const col6Header = `Giá trị hiệu đính<br/>-Δ${unitSuffix}`;
-
-          const dataRowsHtml = sec.rows
-            .map((row) => {
-              const calc = evaluateMeasurementRow(row);
-              return `
-                <tr class="${calc.isOutOfSpec ? 'row-out-of-spec' : ''}">
-                  <td>${escapeHtml(row.point)}</td>
-                  <td>${escapeHtml(row.measured)}</td>
-                  <td>${escapeHtml(row.standard)}</td>
-                  <td>${escapeHtml(calc.deltaStr)}</td>
-                  <td>${escapeHtml(calc.tolDisplay)}</td>
-                  <td>${escapeHtml(calc.corrStr)}</td>
-                </tr>
-              `;
-            })
-            .join('');
-
-          return `
-            <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px 1px 4px; font-size: 8.9pt;">
-              <span>${escapeHtml(sec.title)}</span>
-              <span style="padding-right: 12%; font-weight: normal;">${escapeHtml(sec.tableNumber)}</span>
-            </div>
-            <table class="meas-table" style="margin-bottom: 1px;">
-              <colgroup>
-                <col style="width: 19%;" />
-                <col style="width: 15.5%;" />
-                <col style="width: 16.5%;" />
-                <col style="width: 16.5%;" />
-                <col style="width: 16.5%;" />
-                <col style="width: 16%;" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th>${col1Header}</th>
-                  <th>${col2Header}</th>
-                  <th>${col3Header}</th>
-                  <th>${col4Header}</th>
-                  <th>${col5Header}</th>
-                  <th>${col6Header}</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${dataRowsHtml}
-              </tbody>
-            </table>
-          `;
-        })
-        .join('');
-
       return `
-        <div class="a4-sheet">
-          <div class="a4-body">
-            <!-- 1. TOP HEADER: TRÁI (LOGO + RANG DANG + XƯỞNG) | PHẢI (CÔNG TY & LIÊN HỆ) -->
-            <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-bottom: 3px;">
-              <div style="width: 31%; text-align: center; padding-top: 1px;">
-                <div style="display: flex; align-items: center; justify-content: center; gap: 5px;">
-                  ${getSheetLogoHtml()}
-                  <span style="font-family: 'Times New Roman', Georgia, serif; font-style: italic; font-weight: bold; font-size: 13.5pt; color: #d9251d; letter-spacing: -0.3px; border-bottom: 1.4pt solid #d9251d; line-height: 1.05; padding-right: 2px;">
-                    Rang Dang
-                  </span>
-                </div>
-                <div style="font-size: 8.5pt; color: #000000; margin-top: 2px; line-height: 1.18;">
-                  ${escapeHtml(f.subUnit)}
-                </div>
-              </div>
-
-              <div style="width: 69%; text-align: center; font-size: 8.7pt; line-height: 1.24; color: #000000;">
-                <div style="font-size: 9.4pt; font-weight: normal;">CÔNG TY CỔ PHẦN BÓNG ĐÈN PHÍCH NƯỚC RẠNG ĐÔNG</div>
-                <div>Địa chỉ: 87-89, Hạ Đình, Thanh Xuân, Hà Nội</div>
-                <div>ĐT: 04-38584310/3858 4165 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Fax: 04-38585038</div>
-                <div>E-mail: ralaco@hn.vnn.vn &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Website: rangdongvn.com</div>
-              </div>
+        <!-- 1. TOP HEADER: TRÁI (LOGO + RANG DANG + XƯỞNG) | PHẢI (CÔNG TY & LIÊN HỆ) -->
+        <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding-bottom: 3px;">
+          <div style="width: 31%; text-align: center; padding-top: 1px;">
+            <div style="display: flex; align-items: center; justify-content: center; gap: 5px;">
+              ${getSheetLogoHtml()}
+              <span style="font-family: 'Times New Roman', Georgia, serif; font-style: italic; font-weight: bold; font-size: 13.5pt; color: #d9251d; letter-spacing: -0.3px; border-bottom: 1.4pt solid #d9251d; line-height: 1.05; padding-right: 2px;">
+                Rang Dang
+              </span>
             </div>
-
-            <!-- TIÊU ĐỀ CĂN GIỮA -->
-            <div style="text-align: center; padding: 2px 0 3px 0;">
-              <div style="font-weight: bold; font-size: 11pt; letter-spacing: 0.2px;">BIÊN BẢN KIỂM TRA KỸ THUẬT</div>
-              <div style="font-size: 9.3pt; margin-top: 1px;">Số: ${escapeHtml(f.docNumber)}</div>
-            </div>
-
-            <!-- 2. KHỐI THÔNG TIN HÀNH CHÍNH DẠNG VĂN BẢN SẠCH (KHÔNG KẺ LƯỚI Ô PHỤ) -->
-            <div class="ungridded-meta-box">
-              <div class="meta-row-split">
-                <div class="meta-left-group">
-                  <span class="meta-label-fixed">Tên thiết bị:</span>
-                  <span class="meta-val-flex">${escapeHtml(f.deviceName)}</span>
-                </div>
-                <div class="meta-right-side">Ngày kiểm tra: ${escapeHtml(f.inspectDate)}</div>
-              </div>
-
-              <div class="meta-row-split">
-                <div class="meta-left-group">
-                  <span class="meta-label-fixed">Kiểu:</span>
-                  <span class="meta-val-flex">${escapeHtml(f.deviceModel)}</span>
-                </div>
-                <div class="meta-right-side">Đơn vị kiểm tra: ${escapeHtml(f.inspectUnit)}</div>
-              </div>
-
-              <div class="meta-row-split">
-                <div class="meta-left-group">
-                  <span class="meta-label-fixed">Số hiệu/mã hiệu:</span>
-                  <span class="meta-val-flex">${escapeHtml(f.serialCode)}</span>
-                </div>
-                <div class="meta-right-side">Nơi kiểm tra: ${escapeHtml(f.inspectPlace)}</div>
-              </div>
-
-              <div class="meta-row-split">
-                <div class="meta-left-group">
-                  <span class="meta-label-fixed">Cơ sở sản xuất:</span>
-                  <span class="meta-val-flex">${escapeHtml(f.manufacturer)}</span>
-                </div>
-                <div class="meta-right-side">Tình trạng thiết bị: ${escapeHtml(f.deviceCondition)}</div>
-              </div>
-
-              <div class="ungridded-line">
-                <span>Điều kiện môi trường (nhiệt độ độ ẩm): ${escapeHtml(envDisplay)}</span>
-              </div>
-
-              <div class="ungridded-line">
-                <span class="ungridded-block-label">Đặc tính kỹ thuật:</span>
-                <span class="ungridded-block-val">${escapeHtml(f.techSpecs)}</span>
-              </div>
-
-              <div class="ungridded-line">
-                <span class="ungridded-block-label">Đơn vị sử dụng:</span>
-                <span class="ungridded-block-val">${escapeHtml(f.usingUnit)}</span>
-              </div>
-
-              <div class="ungridded-line">
-                <span class="ungridded-block-label">Phương pháp kiểm tra:</span>
-                <span class="ungridded-block-val">${escapeHtml(f.inspectMethod)}</span>
-              </div>
-
-              <div class="ungridded-line">
-                <span class="ungridded-block-label">Phương tiện kiểm tra:</span>
-                <span class="ungridded-block-val">${escapeHtml(f.inspectEquipment)}</span>
-              </div>
-            </div>
-
-            <!-- 3. BẢNG DANH SÁCH CHUẨN MẪU -->
-            <div style="margin-top: 4px;">
-              <table class="std-table">
-                <colgroup>
-                  <col style="width: 17.5%;" />
-                  <col style="width: 17.5%;" />
-                  <col style="width: 14.5%;" />
-                  <col style="width: 34%;" />
-                  <col style="width: 16.5%;" />
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th>Số hiệu/mã hiệu</th>
-                    <th>Tên chuẩn mẫu</th>
-                    <th>Kiểu</th>
-                    <th>Cấp chính xác</th>
-                    <th>Hạn Hiệu chuẩn</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  ${standardsRowsHtml}
-                </tbody>
-              </table>
-            </div>
-
-            <!-- 4. KẾT QUẢ KIỂM TRA (MỤC 1 & 2 KHÔNG KẺ LƯỚI; MỤC 3 CÓ BẢNG ĐO) -->
-            <div style="margin-top: 4px;">
-              <div style="text-align: center; font-weight: bold; font-size: 9.4pt; padding: 1.5px 0;">
-                KẾT QUẢ KIỂM TRA
-              </div>
-
-              <div class="ungridded-line" style="font-size: 9pt;">
-                <span style="width: 32%; min-width: 140px; flex-shrink: 0;">1. Kiểm tra bên ngoài:</span>
-                <span class="meta-val-flex">${escapeHtml(f.externalCheck)}</span>
-              </div>
-
-              <div class="ungridded-line" style="font-size: 9pt;">
-                <span style="width: 32%; min-width: 140px; flex-shrink: 0;">2. Kiểm tra khả năng làm việc:</span>
-                <span class="meta-val-flex">${escapeHtml(f.workingCheck)}</span>
-              </div>
-
-              <div class="ungridded-line" style="font-size: 9pt;">
-                <span>3. Kiểm tra các thông số đo lường:</span>
-              </div>
-
-              ${sectionsHtml}
-
-              <!-- KẾT LUẬN & CHỮ KÝ -->
-              <div class="avoid-break" style="margin-top: 3px;">
-                <div style="padding: 2px 3px; font-size: 9pt; line-height: 1.24; word-wrap: break-word;">
-                  Kết luận: ${escapeHtml(f.conclusion)}
-                </div>
-
-                <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.2pt; margin-top: 2px;">
-                  <colgroup>
-                    <col style="width: 34%;" />
-                    <col style="width: 32%;" />
-                    <col style="width: 34%;" />
-                  </colgroup>
-                  <tr>
-                    <td style="text-align: center; padding-top: 3px;">${escapeHtml(f.leftSignerRole)}</td>
-                    <td></td>
-                    <td style="text-align: center; padding-top: 3px;">${escapeHtml(f.rightSignerRole)}</td>
-                  </tr>
-                  <tr style="height: 36px;">
-                    <td></td><td></td><td></td>
-                  </tr>
-                  <tr>
-                    <td style="text-align: center; padding-bottom: 2px;">${escapeHtml(f.leftSignerName)}</td>
-                    <td></td>
-                    <td style="text-align: center; padding-bottom: 2px;">${escapeHtml(f.rightSignerName)}</td>
-                  </tr>
-                </table>
-              </div>
+            <div style="font-size: 8.5pt; color: #000000; margin-top: 2px; line-height: 1.18;">
+              ${escapeHtml(f.subUnit)}
             </div>
           </div>
 
-          <!-- 5. CHÂN TRANG CHUẨN TRÊN MỖI TỜ A4 -->
-          <div class="doc-footer">
-            <span>RÐ.QT14.BM 07 Ban hành lần 3</span>
-            <span>Trang ${pageIndex}/${totalPages}</span>
+          <div style="width: 69%; text-align: center; font-size: 8.7pt; line-height: 1.22; color: #000000;">
+            <div style="font-size: 9.4pt; font-weight: normal;">CÔNG TY CỔ PHẦN BÓNG ĐÈN PHÍCH NƯỚC RẠNG ĐÔNG</div>
+            <div>Địa chỉ: 87-89, Hạ Đình, Thanh Xuân, Hà Nội</div>
+            <div>ĐT: 04-38584310/3858 4165 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Fax: 04-38585038</div>
+            <div>E-mail: ralaco@hn.vnn.vn &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Website: rangdongvn.com</div>
+          </div>
+        </div>
+
+        <!-- TIÊU ĐỀ CĂN GIỮA -->
+        <div style="text-align: center; padding: 2px 0 3px 0;">
+          <div style="font-weight: bold; font-size: 11pt; letter-spacing: 0.2px;">BIÊN BẢN KIỂM TRA KỸ THUẬT</div>
+          <div style="font-size: 9.3pt; margin-top: 1px;">Số: ${escapeHtml(f.docNumber)}</div>
+        </div>
+
+        <!-- 2. KHỐI THÔNG TIN HÀNH CHÍNH DẠNG VĂN BẢN SẠCH (KHÔNG KẺ LƯỚI Ô PHỤ) -->
+        <div class="ungridded-meta-box">
+          <div class="meta-row-split">
+            <div class="meta-left-group">
+              <span class="meta-label-fixed">Tên thiết bị:</span>
+              <span class="meta-val-flex">${escapeHtml(f.deviceName)}</span>
+            </div>
+            <div class="meta-right-side">Ngày kiểm tra: ${escapeHtml(f.inspectDate)}</div>
+          </div>
+
+          <div class="meta-row-split">
+            <div class="meta-left-group">
+              <span class="meta-label-fixed">Kiểu:</span>
+              <span class="meta-val-flex">${escapeHtml(f.deviceModel)}</span>
+            </div>
+            <div class="meta-right-side">Đơn vị kiểm tra: ${escapeHtml(f.inspectUnit)}</div>
+          </div>
+
+          <div class="meta-row-split">
+            <div class="meta-left-group">
+              <span class="meta-label-fixed">Số hiệu/mã hiệu:</span>
+              <span class="meta-val-flex">${escapeHtml(f.serialCode)}</span>
+            </div>
+            <div class="meta-right-side">Nơi kiểm tra: ${escapeHtml(f.inspectPlace)}</div>
+          </div>
+
+          <div class="meta-row-split">
+            <div class="meta-left-group">
+              <span class="meta-label-fixed">Cơ sở sản xuất:</span>
+              <span class="meta-val-flex">${escapeHtml(f.manufacturer)}</span>
+            </div>
+            <div class="meta-right-side">Tình trạng thiết bị: ${escapeHtml(f.deviceCondition)}</div>
+          </div>
+
+          <div class="ungridded-line">
+            <span>Điều kiện môi trường (nhiệt độ độ ẩm): ${escapeHtml(envDisplay)}</span>
+          </div>
+
+          <div class="ungridded-line">
+            <span class="ungridded-block-label">Đặc tính kỹ thuật:</span>
+            <span class="ungridded-block-val">${escapeHtml(f.techSpecs)}</span>
+          </div>
+
+          <div class="ungridded-line">
+            <span class="ungridded-block-label">Đơn vị sử dụng:</span>
+            <span class="ungridded-block-val">${escapeHtml(f.usingUnit)}</span>
+          </div>
+
+          <div class="ungridded-line">
+            <span class="ungridded-block-label">Phương pháp kiểm tra:</span>
+            <span class="ungridded-block-val">${escapeHtml(f.inspectMethod)}</span>
+          </div>
+
+          <div class="ungridded-line">
+            <span class="ungridded-block-label">Phương tiện kiểm tra:</span>
+            <span class="ungridded-block-val">${escapeHtml(f.inspectEquipment)}</span>
+          </div>
+        </div>
+
+        <!-- 3. BẢNG DANH SÁCH CHUẨN MẪU -->
+        <div style="margin-top: 4px;">
+          <table class="std-table">
+            <colgroup>
+              <col style="width: 17.5%;" />
+              <col style="width: 17.5%;" />
+              <col style="width: 14.5%;" />
+              <col style="width: 34%;" />
+              <col style="width: 16.5%;" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>Số hiệu/mã hiệu</th>
+                <th>Tên chuẩn mẫu</th>
+                <th>Kiểu</th>
+                <th>Cấp chính xác</th>
+                <th>Hạn Hiệu chuẩn</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${standardsRowsHtml}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 4. PHẦN MỞ ĐẦU KẾT QUẢ KIỂM TRA (MỤC 1, 2 & TIÊU ĐỀ MỤC 3) -->
+        <div style="margin-top: 4px;">
+          <div style="text-align: center; font-weight: bold; font-size: 9.4pt; padding: 1.5px 0;">
+            KẾT QUẢ KIỂM TRA
+          </div>
+
+          <div class="ungridded-line" style="font-size: 9pt;">
+            <span style="width: 32%; min-width: 140px; flex-shrink: 0;">1. Kiểm tra bên ngoài:</span>
+            <span class="meta-val-flex">${escapeHtml(f.externalCheck)}</span>
+          </div>
+
+          <div class="ungridded-line" style="font-size: 9pt;">
+            <span style="width: 32%; min-width: 140px; flex-shrink: 0;">2. Kiểm tra khả năng làm việc:</span>
+            <span class="meta-val-flex">${escapeHtml(f.workingCheck)}</span>
+          </div>
+
+          <div class="ungridded-line" style="font-size: 9pt;">
+            <span>3. Kiểm tra các thông số đo lường:</span>
           </div>
         </div>
       `;
     }
 
+    function buildContinuationHeaderHtml(doc) {
+      const f = doc.fields;
+      return `
+        <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 0.75pt solid #000000; padding-bottom: 2.5px; margin-bottom: 4px; font-size: 8.6pt;">
+          <span><b>BIÊN BẢN KIỂM TRA KỸ THUẬT</b> (Tiếp theo) — Số: <b>${escapeHtml(f.docNumber)}</b></span>
+          <span>${escapeHtml(f.deviceName)} ${escapeHtml(f.deviceModel)} (${escapeHtml(f.serialCode)})</span>
+        </div>
+      `;
+    }
+
+    function buildSectionSliceHtml(doc, sec, rowsSlice, isContinuedSlice) {
+      const f = doc.fields;
+      const compactModel = (f.deviceModel || '').replace(/\s+/g, '');
+      const primaryStdModel =
+        doc.standards && doc.standards[0] && doc.standards[0].model
+          ? doc.standards[0].model.trim()
+          : '';
+
+      const unitSuffix = sec.unit ? `, ${escapeHtml(sec.unit)}` : '';
+      const col1Header = `${escapeHtml(sec.pointLabel || 'Điểm kiểm tra')}${unitSuffix}`;
+      const col2Header = `Giá trị đo trên<br/>${escapeHtml(compactModel || 'Thiết bị')}${unitSuffix}`;
+      const col3Header = `Giá trị đo trên mẫu<br/>${escapeHtml(primaryStdModel || 'Chuẩn')}${unitSuffix}`;
+      const col4Header = `Sai số của thiết bị đo<br/>Δ${unitSuffix}`;
+      const col5Header = `Sai số cho phép<br/>±[Δ]${unitSuffix}`;
+      const col6Header = `Giá trị hiệu đính<br/>-Δ${unitSuffix}`;
+
+      const titleText = isContinuedSlice
+        ? `${escapeHtml(sec.title)} (tiếp theo)`
+        : escapeHtml(sec.title);
+
+      const dataRowsHtml = rowsSlice
+        .map((row) => {
+          const calc = evaluateMeasurementRow(row);
+          return `
+            <tr class="${calc.isOutOfSpec ? 'row-out-of-spec' : ''}">
+              <td>${escapeHtml(row.point)}</td>
+              <td>${escapeHtml(row.measured)}</td>
+              <td>${escapeHtml(row.standard)}</td>
+              <td>${escapeHtml(calc.deltaStr)}</td>
+              <td>${escapeHtml(calc.tolDisplay)}</td>
+              <td>${escapeHtml(calc.corrStr)}</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      return `
+        <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px 1px 4px; font-size: 8.9pt;">
+          <span>${titleText}</span>
+          <span style="padding-right: 12%; font-weight: normal;">${escapeHtml(sec.tableNumber)}</span>
+        </div>
+        <table class="meas-table" style="margin-bottom: 2px;">
+          <colgroup>
+            <col style="width: 19%;" />
+            <col style="width: 15.5%;" />
+            <col style="width: 16.5%;" />
+            <col style="width: 16.5%;" />
+            <col style="width: 16.5%;" />
+            <col style="width: 16%;" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>${col1Header}</th>
+              <th>${col2Header}</th>
+              <th>${col3Header}</th>
+              <th>${col4Header}</th>
+              <th>${col5Header}</th>
+              <th>${col6Header}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${dataRowsHtml}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function buildConclusionAndSignHtml(doc) {
+      const f = doc.fields;
+      return `
+        <div class="avoid-break" style="margin-top: 4px;">
+          <div style="padding: 2px 3px; font-size: 9pt; line-height: 1.24; word-wrap: break-word;">
+            Kết luận: ${escapeHtml(f.conclusion)}
+          </div>
+
+          <table style="width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.2pt; margin-top: 2px;">
+            <colgroup>
+              <col style="width: 34%;" />
+              <col style="width: 32%;" />
+              <col style="width: 34%;" />
+            </colgroup>
+            <tr>
+              <td style="text-align: center; padding-top: 3px;">${escapeHtml(f.leftSignerRole)}</td>
+              <td></td>
+              <td style="text-align: center; padding-top: 3px;">${escapeHtml(f.rightSignerRole)}</td>
+            </tr>
+            <tr style="height: 36px;">
+              <td></td><td></td><td></td>
+            </tr>
+            <tr>
+              <td style="text-align: center; padding-bottom: 2px;">${escapeHtml(f.leftSignerName)}</td>
+              <td></td>
+              <td style="text-align: center; padding-bottom: 2px;">${escapeHtml(f.rightSignerName)}</td>
+            </tr>
+          </table>
+        </div>
+      `;
+    }
+
+    function measureHtmlBlockHeight(sandbox, html) {
+      sandbox.innerHTML = html;
+      return sandbox.offsetHeight;
+    }
+
+    /**
+     * Phân trang tự động cho 1 biên bản:
+     * Tính chiều cao hữu dụng của 1 tờ A4 (283mm - chiều cao chân trang ~22px)
+     * và chia các bảng/điểm đo sang Trang 1, Trang 2, Trang 3, Trang 4...
+     */
+    function paginateSingleDocument(doc) {
+      const sandbox = document.getElementById('a4-measure-sandbox');
+
+      // Tính chiều cao tối đa của phần nội dung (.a4-body) trên 1 tờ A4 (297mm - 14mm padding - 24px footer)
+      sandbox.innerHTML = '<div style="height: 283mm;"></div>';
+      const totalUsablePx = sandbox.offsetHeight || 1068;
+      const footerReservePx = 24;
+      const maxBodyPx = totalUsablePx - footerReservePx;
+
+      const page1TopHtml = buildDocHeaderAndMetaHtml(doc);
+      const page1TopHeight = measureHtmlBlockHeight(sandbox, page1TopHtml);
+
+      const contTopHtml = buildContinuationHeaderHtml(doc);
+      const contTopHeight = measureHtmlBlockHeight(sandbox, contTopHtml);
+
+      const conclusionHtml = buildConclusionAndSignHtml(doc);
+      const conclusionHeight = measureHtmlBlockHeight(sandbox, conclusionHtml);
+
+      const pages = [];
+      let currentChunks = [page1TopHtml];
+      let usedHeight = page1TopHeight;
+
+      function startNewPage() {
+        pages.push(currentChunks.join(''));
+        currentChunks = [contTopHtml];
+        usedHeight = contTopHeight;
+      }
+
+      doc.sections.forEach((sec) => {
+        const rows = sec.rows && sec.rows.length > 0 ? sec.rows : [{ point: '', measured: '', standard: '', tolerance: '', formula: '', range: '', digit: '' }];
+
+        // Đo chiều cao tiêu đề bảng + thead + 1 hàng đầu tiên
+        const minBlockHtml = buildSectionSliceHtml(doc, sec, [rows[0]], false);
+        const minBlockHeight = measureHtmlBlockHeight(sandbox, minBlockHtml);
+
+        // Nếu không đủ chỗ cho tiêu đề bảng + ít nhất 1 dòng dữ liệu ở trang hiện tại -> sang trang mới
+        if (usedHeight + minBlockHeight > maxBodyPx && currentChunks.length > 1) {
+          startNewPage();
+        }
+
+        let sliceStart = 0;
+        let isContinued = false;
+
+        while (sliceStart < rows.length) {
+          // Tìm số lượng hàng tối đa từ sliceStart vừa với phần chiều cao còn lại của trang hiện tại
+          let fitCount = 0;
+          let lastFitHtml = '';
+          let lastFitHeight = 0;
+
+          for (let end = sliceStart + 1; end <= rows.length; end++) {
+            const candidateRows = rows.slice(sliceStart, end);
+            const candidateHtml = buildSectionSliceHtml(doc, sec, candidateRows, isContinued);
+            const candidateHeight = measureHtmlBlockHeight(sandbox, candidateHtml);
+
+            if (usedHeight + candidateHeight <= maxBodyPx) {
+              fitCount = end - sliceStart;
+              lastFitHtml = candidateHtml;
+              lastFitHeight = candidateHeight;
+            } else {
+              break;
+            }
+          }
+
+          if (fitCount === 0) {
+            // Trang hiện tại quá chật, nếu không phải trang trống thì đẩy sang trang kế tiếp
+            if (currentChunks.length > 1) {
+              startNewPage();
+              continue;
+            } else {
+              // Trường hợp bất khả kháng 1 dòng quá cao: vẫn đặt 1 dòng để tránh vòng lặp vô hạn
+              fitCount = 1;
+              lastFitHtml = buildSectionSliceHtml(doc, sec, [rows[sliceStart]], isContinued);
+              lastFitHeight = measureHtmlBlockHeight(sandbox, lastFitHtml);
+            }
+          }
+
+          currentChunks.push(lastFitHtml);
+          usedHeight += lastFitHeight;
+          sliceStart += fitCount;
+
+          if (sliceStart < rows.length) {
+            // Vẫn còn điểm đo của bảng này -> tự động ngắt xuống trang tiếp theo
+            startNewPage();
+            isContinued = true;
+          }
+        }
+      });
+
+      // Đặt khối Kết luận & Chữ ký: nếu không đủ chỗ ở cuối trang hiện tại -> đẩy nguyên khối sang trang tiếp theo
+      if (usedHeight + conclusionHeight > maxBodyPx && currentChunks.length > 1) {
+        startNewPage();
+      }
+      currentChunks.push(conclusionHtml);
+      pages.push(currentChunks.join(''));
+
+      sandbox.innerHTML = '';
+
+      const totalPagesOfDoc = pages.length;
+      return pages.map((bodyHtml, idx) => ({
+        bodyHtml,
+        pageIndex: idx + 1,
+        totalPages: totalPagesOfDoc
+      }));
+    }
+
     function renderPreviewSheets() {
       const container = document.getElementById('sheets-container');
-      const targetDocs = isBatchPreview ? documents : [getActiveDoc()];
-      const totalPages = targetDocs.length;
-      container.innerHTML = targetDocs
-        .map((doc, idx) => buildA4SheetHtml(doc, idx + 1, totalPages))
-        .join('');
+      const filteredDocs = getFilteredDocEntries().map((e) => e.doc);
+      const batchList = filteredDocs.length > 0 ? filteredDocs : documents;
+      const targetDocs = isBatchPreview ? batchList : [getActiveDoc()];
+
+      const allRenderedSheets = [];
+      let activeDocPageCount = 1;
+
+      targetDocs.forEach((doc) => {
+        const paginatedPages = paginateSingleDocument(doc);
+        if (!isBatchPreview || doc === getActiveDoc()) {
+          activeDocPageCount = paginatedPages.length;
+        }
+        paginatedPages.forEach((p) => {
+          allRenderedSheets.push(`
+            <div class="a4-sheet">
+              <div class="a4-body">
+                ${p.bodyHtml}
+              </div>
+              <div class="doc-footer">
+                <span>RÐ.QT14.BM 07 Ban hành lần 3</span>
+                <span>Trang ${p.pageIndex}/${p.totalPages}</span>
+              </div>
+            </div>
+          `);
+        });
+      });
+
+      container.innerHTML = allRenderedSheets.join('');
+
+      const splitBadge = document.getElementById('page-split-indicator');
+      if (splitBadge) {
+        if (isBatchPreview) {
+          splitBadge.textContent = `${allRenderedSheets.length} trang A4 (${targetDocs.length} BB)`;
+        } else {
+          splitBadge.textContent = `${activeDocPageCount} trang A4`;
+        }
+      }
     }
 
     function renderAllUI() {
@@ -2145,6 +2826,7 @@
     }
 
     function triggerPrint() {
+      renderPreviewSheets();
       window.print();
     }
 
@@ -2176,6 +2858,9 @@
           if (!key) return;
 
           doc.fields[key] = e.target.value;
+          if (key === 'inspectDate' && !doc.fields.inspectMonth) {
+            doc.fields.inspectMonth = deriveMonthFromDate(e.target.value, '04/2026');
+          }
           if (key === 'conclusion') {
             doc.fields.autoConclusion = false;
           } else if (
