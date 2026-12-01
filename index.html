@@ -310,17 +310,17 @@
       </button>
 
       <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm" title="Nạp file Excel (.xlsx / .csv) danh sách biên bản trong tháng">
-        <i class="fa-solid fa-file-import"></i>
-        <span>Nhập file Excel (.xlsx)</span>
-        <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="hidden" />
-      </label>
+      <button type="button" onclick="exportSingleDocumentExcel()" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm" title="Xuất file Excel riêng cho biên bản đang chọn">
+        <i class="fa-solid fa-file-excel"></i>
+        <span>Xuất Excel biên bản này</span>
+      </button>
 
       <button type="button" onclick="exportBatchExcelWorkbook()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm" title="Xuất file Excel hàng loạt gồm 3 tab tổng hợp, chi tiết và thống kê nhóm thiết bị">
         <i class="fa-solid fa-file-export"></i>
         <span>Xuất Excel hàng loạt (.xlsx)</span>
       </button>
 
-      <button type="button" onclick="saveToLocalStorage()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="Lưu toàn bộ danh sách biên bản và logo vào trình duyệt">
+      <button type="button" onclick="saveToLocalStorage()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="Lưu toàn bộ danh sách biên bản vào trình duyệt">
         <i class="fa-solid fa-floppy-disk"></i>
         <span>Lưu cấu hình</span>
       </button>
@@ -432,21 +432,18 @@
           <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <h2 class="text-sm font-bold text-rose-900 flex items-center gap-2">
-                <i class="fa-solid fa-image"></i> Logo Công ty (Lưu tự động trên trình duyệt)
+                <i class="fa-solid fa-image"></i> Logo Công ty
               </h2>
-              <button type="button" onclick="resetCompanyLogo()" class="px-2.5 py-1 rounded-lg bg-white hover:bg-rose-100 border border-rose-300 text-rose-800 text-xs font-semibold transition">
-                <i class="fa-solid fa-rotate-left mr-1"></i> Mặc định
-              </button>
             </div>
             <div class="flex items-center gap-3">
               <div id="logo-thumb-preview" class="w-16 h-12 rounded-lg bg-white border border-rose-200 flex items-center justify-center overflow-hidden shrink-0 shadow-2xs"></div>
               <div class="flex-1 space-y-1">
                 <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition shadow-xs">
                   <i class="fa-solid fa-upload"></i>
-                  <span>Tải / Đổi ảnh Logo</span>
+                  <span>Chèn ảnh Logo</span>
                   <input type="file" id="logo-file-input" accept="image/*" onchange="handleLogoUpload(event)" class="hidden" />
                 </label>
-                <p class="text-[11px] text-slate-600">Hỗ trợ PNG, JPG, SVG... Tự động cập nhật lên biên bản &amp; bản in A4.</p>
+                <p class="text-[11px] text-slate-600">Chọn ảnh để hiển thị trực tiếp lên biên bản.</p>
               </div>
             </div>
           </div>
@@ -655,7 +652,6 @@
        1. KHỞI TẠO DỮ LIỆU MẪU (5 BIÊN BẢN: 207.26, 208.26, 209.26, 241.26, 242.26)
        ========================================================================= */
     const STORAGE_KEY = 'rangdong_bbkt_1sheet_batch_v5';
-    const LOGO_STORAGE_KEY = 'rangdong_bbkt_company_logo_v1';
 
     const DEFAULT_LOGO_SVG =
       '<svg width="34" height="24" viewBox="0 0 36 28" xmlns="http://www.w3.org/2000/svg" style="display:inline-block;vertical-align:middle;">' +
@@ -664,7 +660,7 @@
       '<circle cx="22" cy="10" r="2.3" fill="#ffffff" />' +
       '</svg>';
 
-    let customLogoDataUrl = '';
+    let insertedLogoSrc = '';
 
     function deriveMonthFromDate(dateStr, fallback = '04/2026') {
       const cleaned = String(dateStr || '').replace(/^'+/, '').trim();
@@ -1084,21 +1080,21 @@
     }
 
     /* =========================================================================
-       2. QUẢN LÝ LOGO CÔNG TY (TẢI ẢNH, XEM TRƯỚC, KHÔI PHỤC, LOCALSTORAGE)
+       2. CHÈN & HIỂN THỊ ẢNH LOGO CÔNG TY
        ========================================================================= */
     function renderLogoThumbnail() {
       const thumb = document.getElementById('logo-thumb-preview');
       if (!thumb) return;
-      if (customLogoDataUrl) {
-        thumb.innerHTML = `<img src="${escapeHtml(customLogoDataUrl)}" alt="Logo công ty" class="max-w-full max-h-full object-contain" />`;
+      if (insertedLogoSrc) {
+        thumb.innerHTML = `<img src="${escapeHtml(insertedLogoSrc)}" alt="Logo công ty" class="max-w-full max-h-full object-contain" />`;
       } else {
         thumb.innerHTML = DEFAULT_LOGO_SVG;
       }
     }
 
     function getSheetLogoHtml() {
-      if (customLogoDataUrl) {
-        return `<img src="${escapeHtml(customLogoDataUrl)}" alt="Logo" style="height: 22px; max-width: 48px; object-fit: contain; vertical-align: middle;" />`;
+      if (insertedLogoSrc) {
+        return `<img src="${escapeHtml(insertedLogoSrc)}" alt="Logo" style="height: 22px; max-width: 48px; object-fit: contain; vertical-align: middle;" />`;
       }
       return DEFAULT_LOGO_SVG;
     }
@@ -1112,28 +1108,13 @@
       }
       const reader = new FileReader();
       reader.onload = function (e) {
-        customLogoDataUrl = String(e.target.result || '');
-        try {
-          localStorage.setItem(LOGO_STORAGE_KEY, customLogoDataUrl);
-        } catch (err) {
-          showToast('Đã cập nhật logo (ảnh lớn nên chỉ lưu tạm trong phiên hiện tại).', 'info');
-        }
+        insertedLogoSrc = String(e.target.result || '');
         renderLogoThumbnail();
         renderPreviewSheets();
-        showToast('Đã cập nhật Logo công ty!', 'success');
+        showToast('Đã chèn ảnh Logo!', 'success');
       };
       reader.readAsDataURL(file);
       event.target.value = '';
-    }
-
-    function resetCompanyLogo() {
-      customLogoDataUrl = '';
-      try {
-        localStorage.removeItem(LOGO_STORAGE_KEY);
-      } catch (err) {}
-      renderLogoThumbnail();
-      renderPreviewSheets();
-      showToast('Đã khôi phục Logo mặc định!', 'info');
     }
 
     /* =========================================================================
@@ -1630,6 +1611,142 @@
       const fileName = `Xuat_Hang_Loat_Bien_Ban_Rang_Dong${suffix}.xlsx`;
       XLSX.writeFile(wb, fileName);
       showToast(`Đã xuất file ${fileName} (${targetDocs.length} biên bản, 3 tab)!`, 'success');
+    }
+
+    /**
+     * Xuất file Excel riêng cho biên bản hiện tại đang chọn:
+     * - Sheet 1 (Bien_Ban_Chi_Tiet): Trình bày đầy đủ biểu mẫu RÐ.QT14.BM 07 của biên bản
+     * - Sheet 2 (BienBan_Thang): Dữ liệu 1 sheet chuẩn để nạp lại vào ứng dụng nếu cần
+     */
+    function exportSingleDocumentExcel() {
+      if (typeof XLSX === 'undefined') {
+        showToast('Thư viện SheetJS chưa tải xong, vui lòng kiểm tra kết nối mạng.', 'warning');
+        return;
+      }
+
+      const doc = getActiveDoc();
+      const f = doc.fields;
+      const stats = getDocumentPointStats(doc);
+      const envStr = formatEnvironmentString(f);
+
+      const sheetRows = [
+        ['CÔNG TY CỔ PHẦN BÓNG ĐÈN PHÍCH NƯỚC RẠNG ĐÔNG', '', '', '', '', '', '', 'BIỂU MẪU: RÐ.QT14.BM 07'],
+        ['Đơn vị: ' + (f.subUnit || 'Xưởng LED - Điện tử & TBCS'), '', '', '', '', '', '', 'Ban hành lần 3'],
+        ['BIÊN BẢN KIỂM TRA KỸ THUẬT', '', '', '', '', '', '', 'Số: ' + (f.docNumber || '')],
+        [],
+        ['Tên thiết bị:', f.deviceName || '', '', '', 'Ngày kiểm tra:', f.inspectDate || '', '', ''],
+        ['Kiểu:', f.deviceModel || '', '', '', 'Đơn vị kiểm tra:', f.inspectUnit || '', '', ''],
+        ['Số hiệu/mã hiệu:', f.serialCode || '', '', '', 'Nơi kiểm tra:', f.inspectPlace || '', '', ''],
+        ['Cơ sở sản xuất:', f.manufacturer || '', '', '', 'Tình trạng thiết bị:', f.deviceCondition || '', '', ''],
+        ['Điều kiện môi trường (nhiệt độ độ ẩm):', envStr, '', '', 'Tháng kiểm tra:', f.inspectMonth || deriveMonthFromDate(f.inspectDate, ''), '', ''],
+        ['Đặc tính kỹ thuật:', f.techSpecs || '', '', '', '', '', '', ''],
+        ['Đơn vị sử dụng:', f.usingUnit || '', '', '', '', '', '', ''],
+        ['Phương pháp kiểm tra:', f.inspectMethod || '', '', '', '', '', '', ''],
+        ['Phương tiện kiểm tra:', f.inspectEquipment || '', '', '', '', '', '', ''],
+        [],
+        ['DANH SÁCH CHUẨN MẪU', '', '', '', '', '', '', ''],
+        ['Số hiệu/mã hiệu', 'Tên chuẩn mẫu', 'Kiểu', 'Cấp chính xác', '', '', 'Hạn Hiệu chuẩn', '']
+      ];
+
+      doc.standards.forEach((st) => {
+        sheetRows.push([
+          st.code || '',
+          st.name || '',
+          st.model || '',
+          st.accuracy || '',
+          '',
+          '',
+          st.dueDate || '',
+          ''
+        ]);
+      });
+
+      sheetRows.push([]);
+      sheetRows.push(['KẾT QUẢ KIỂM TRA', '', '', '', '', '', '', '']);
+      sheetRows.push(['1. Kiểm tra bên ngoài:', f.externalCheck || '', '', '', '', '', '', '']);
+      sheetRows.push(['2. Kiểm tra khả năng làm việc:', f.workingCheck || '', '', '', '', '', '', '']);
+      sheetRows.push(['3. Kiểm tra các thông số đo lường:', '', '', '', '', '', '', '']);
+
+      doc.sections.forEach((sec) => {
+        sheetRows.push([]);
+        sheetRows.push([sec.title || '', '', '', '', '', '', sec.tableNumber || '', '']);
+        const unitLabel = sec.unit ? `, ${sec.unit}` : '';
+        sheetRows.push([
+          (sec.pointLabel || 'Điểm kiểm tra') + unitLabel,
+          'Giá trị đo trên TB' + unitLabel,
+          'Giá trị đo trên mẫu' + unitLabel,
+          'Sai số Δ' + unitLabel,
+          'Sai số cho phép ±[Δ]' + unitLabel,
+          'Giá trị hiệu đính -Δ' + unitLabel,
+          'Đánh giá',
+          ''
+        ]);
+
+        sec.rows.forEach((r) => {
+          const calc = evaluateMeasurementRow(r);
+          const statusText =
+            calc.deltaStr === ''
+              ? ''
+              : calc.isOutOfSpec
+              ? 'Không đạt'
+              : 'Đạt';
+
+          sheetRows.push([
+            r.point ?? '',
+            r.measured ?? '',
+            r.standard ?? '',
+            calc.deltaStr || '',
+            calc.tolDisplay || '',
+            calc.corrStr || '',
+            statusText,
+            ''
+          ]);
+        });
+      });
+
+      sheetRows.push([]);
+      sheetRows.push(['Kết luận:', f.conclusion || '', '', '', '', '', '', '']);
+      sheetRows.push([
+        `Thống kê điểm đo: Tổng ${stats.totalPoints} | Đạt ${stats.passPoints} | Không đạt ${stats.failPoints}`,
+        '',
+        '',
+        '',
+        '',
+        '',
+        '',
+        ''
+      ]);
+      sheetRows.push([]);
+      sheetRows.push([f.leftSignerRole || 'NGƯỜI THỰC HIỆN', '', '', '', '', '', f.rightSignerRole || 'TRƯỞNG ĐƠN VỊ', '']);
+      sheetRows.push([]);
+      sheetRows.push([]);
+      sheetRows.push([f.leftSignerName || '', '', '', '', '', '', f.rightSignerName || '', '']);
+
+      const wb = XLSX.utils.book_new();
+      const wsDetail = XLSX.utils.aoa_to_sheet(sheetRows);
+      wsDetail['!cols'] = [
+        { wch: 28 },
+        { wch: 22 },
+        { wch: 22 },
+        { wch: 20 },
+        { wch: 22 },
+        { wch: 22 },
+        { wch: 18 },
+        { wch: 14 }
+      ];
+      XLSX.utils.book_append_sheet(wb, wsDetail, 'Bien_Ban_Chi_Tiet');
+
+      const flatRows = buildBienBanThangSheetRows([doc]);
+      const wsFlat = XLSX.utils.aoa_to_sheet(flatRows);
+      wsFlat['!cols'] = STANDARD_45_HEADERS.map((h) => ({ wch: Math.max(h.length + 3, 14) }));
+      XLSX.utils.book_append_sheet(wb, wsFlat, 'BienBan_Thang');
+
+      const safeDocNum = String(f.docNumber || 'BienBan')
+        .trim()
+        .replace(/[\\/:*?"<>|]+/g, '_');
+      const fileName = `Bien_Ban_${safeDocNum}.xlsx`;
+      XLSX.writeFile(wb, fileName);
+      showToast(`Đã xuất file ${fileName}!`, 'success');
     }
 
     function normalizeHeaderKey(raw) {
@@ -2816,9 +2933,6 @@
     function saveToLocalStorage() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ documents, activeDocIndex }));
-        if (customLogoDataUrl) {
-          localStorage.setItem(LOGO_STORAGE_KEY, customLogoDataUrl);
-        }
         showToast(`Đã lưu ${documents.length} biên bản vào trình duyệt!`, 'success');
       } catch (err) {
         showToast('Không thể lưu vào trình duyệt (bộ nhớ đầy hoặc bị chặn).', 'warning');
@@ -2831,13 +2945,6 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      try {
-        const savedLogo = localStorage.getItem(LOGO_STORAGE_KEY);
-        if (savedLogo) {
-          customLogoDataUrl = savedLogo;
-        }
-      } catch (e) {}
-
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
