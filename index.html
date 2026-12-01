@@ -2669,9 +2669,10 @@
       `;
     }
 
-    function buildContinuationHeaderHtml(doc) {
-      const f = doc.fields;
-      return `
+   function buildContinuationHeaderHtml(doc) {
+  // Đã bỏ tiêu đề "BIÊN BẢN ... (Tiếp theo)" ở các trang sau
+  return '';
+}
         <div style="display: flex; justify-content: space-between; align-items: baseline; border-bottom: 0.75pt solid #000000; padding-bottom: 2.5px; margin-bottom: 4px; font-size: 8.6pt;">
           <span><b>BIÊN BẢN KIỂM TRA KỸ THUẬT</b> (Tiếp theo) — Số: <b>${escapeHtml(f.docNumber)}</b></span>
           <span>${escapeHtml(f.deviceName)} ${escapeHtml(f.deviceModel)} (${escapeHtml(f.serialCode)})</span>
