@@ -8,6 +8,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS (xlsx) để đọc và xuất file Excel 1 sheet & hàng loạt -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- ExcelJS: xuất Excel có định dạng -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
   <!-- Font Awesome cho icon giao diện điều khiển -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
@@ -82,6 +84,8 @@
 
     /* Khối thông tin hành chính không kẻ lưới ô phụ */
     .ungridded-meta-box {
+      border-top: none;
+      border-bottom: none;
       padding: 2.5px 0 3.5px 0;
       font-size: 9pt;
       line-height: 1.24;
@@ -204,6 +208,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      border-top: none;
       padding-top: 3px;
       margin-top: 5px;
       font-size: 8.3pt;
@@ -307,14 +312,19 @@
       </button>
 
       <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm" title="Nạp file Excel (.xlsx / .csv) danh sách biên bản trong tháng">
-      <button type="button" onclick="exportSingleDocumentExcel()" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm" title="Xuất file Excel riêng cho biên bản đang chọn">
-        <i class="fa-solid fa-file-excel"></i>
-        <span>Xuất Excel biên bản này</span>
+      <button type="button" onclick="exportDocumentPdf()" class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm" title="Xuất PDF đúng từng trang A4 đang hiển thị (biên bản đang chọn hoặc toàn bộ danh sách đang lọc)">
+        <i class="fa-solid fa-file-pdf"></i>
+        <span>Xuất PDF biên bản</span>
       </button>
 
-      <button type="button" onclick="exportBatchExcelWorkbook()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm" title="Xuất file Excel hàng loạt gồm 3 tab tổng hợp, chi tiết và thống kê nhóm thiết bị">
+      <button type="button" onclick="exportFormExcel()" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm" title="Xuất file Excel riêng cho biên bản đang chọn">
+        <i class="fa-solid fa-file-excel"></i>
+        <span>Xuất Excel biên bản (đúng mẫu)</span>
+      </button>
+
+      <button type="button" onclick="exportBatchExcelWorkbook()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm" title="Xuất Excel hàng loạt: mỗi biên bản một sheet, đúng bố cục mẫu (theo danh sách đang lọc)">
         <i class="fa-solid fa-file-export"></i>
-        <span>Xuất Excel hàng loạt (.xlsx)</span>
+        <span>Xuất Excel hàng loạt (đúng mẫu)</span>
       </button>
 
       <button type="button" onclick="saveToLocalStorage()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs sm:text-sm font-medium transition flex items-center gap-1.5" title="Lưu toàn bộ danh sách biên bản vào trình duyệt">
@@ -1519,136 +1529,10 @@
       showToast('Đã tải xuống file Mau_Bien_Ban_Thang_1Sheet.xlsx!', 'success');
     }
 
-    function exportBatchExcelWorkbook() {
-      if (typeof XLSX === 'undefined') {
-        showToast('Thư viện SheetJS chưa tải xong, vui lòng kiểm tra kết nối mạng.', 'warning');
-        return;
-      }
-
-      const filteredEntries = getFilteredDocEntries();
-      const targetDocs = filteredEntries.length > 0 ? filteredEntries.map((e) => e.doc) : documents;
-
-      const wb = XLSX.utils.book_new();
-
-      // TAB 1: Danh_Muc_Va_Loc_Hang_Loat
-      const summaryHeaders = [
-        'STT',
-        'So_Bien_Ban',
-        'Thang_Kiem_Tra',
-        'Nhom_Thiet_Bi',
-        'Ten_Thiet_Bi',
-        'Kieu',
-        'Ma_Hieu',
-        'Ngay_Kiem_Tra',
-        'Don_Vi_Su_Dung',
-        'Tong_Diem_Do',
-        'So_Diem_Dat',
-        'So_Diem_Khong_Dat',
-        'Ket_Qua_Chung',
-        'Ket_Luan',
-        'Nguoi_Thuc_Hien',
-        'Truong_Don_Vi'
-      ];
-      const summaryRows = [summaryHeaders];
-      targetDocs.forEach((doc, idx) => {
-        const f = doc.fields;
-        const stats = getDocumentPointStats(doc);
-        const overallStatus = stats.failPoints === 0 ? 'ĐẠT' : 'KHÔNG ĐẠT';
-        summaryRows.push([
-          idx + 1,
-          f.docNumber,
-          f.inspectMonth || deriveMonthFromDate(f.inspectDate, ''),
-          f.deviceGroup || 'Chưa phân nhóm',
-          f.deviceName,
-          f.deviceModel,
-          f.serialCode,
-          f.inspectDate,
-          f.usingUnit,
-          stats.totalPoints,
-          stats.passPoints,
-          stats.failPoints,
-          overallStatus,
-          f.conclusion,
-          f.leftSignerName,
-          f.rightSignerName
-        ]);
-      });
-      const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-      wsSummary['!cols'] = [
-        { wch: 6 }, { wch: 13 }, { wch: 15 }, { wch: 26 }, { wch: 30 },
-        { wch: 14 }, { wch: 22 }, { wch: 14 }, { wch: 28 }, { wch: 14 },
-        { wch: 13 }, { wch: 17 }, { wch: 15 }, { wch: 48 }, { wch: 20 }, { wch: 20 }
-      ];
-      XLSX.utils.book_append_sheet(wb, wsSummary, 'Danh_Muc_Va_Loc_Hang_Loat');
-
-      // TAB 2: BienBan_Thang
-      const detailRows = buildBienBanThangSheetRows(targetDocs);
-      const wsDetail = XLSX.utils.aoa_to_sheet(detailRows);
-      wsDetail['!cols'] = STANDARD_45_HEADERS.map((h) => ({ wch: Math.max(h.length + 3, 14) }));
-      XLSX.utils.book_append_sheet(wb, wsDetail, 'BienBan_Thang');
-
-      // TAB 3: Thong_Ke_Theo_Loai_Thiet_Bi
-      const groupMap = new Map();
-      targetDocs.forEach((doc) => {
-        const grp = (doc.fields.deviceGroup || 'Chưa phân nhóm').trim();
-        const stats = getDocumentPointStats(doc);
-        if (!groupMap.has(grp)) {
-          groupMap.set(grp, {
-            group: grp,
-            docCount: 0,
-            docPass: 0,
-            docFail: 0,
-            totalPoints: 0,
-            passPoints: 0,
-            failPoints: 0
-          });
-        }
-        const entry = groupMap.get(grp);
-        entry.docCount++;
-        if (stats.failPoints === 0) entry.docPass++;
-        else entry.docFail++;
-        entry.totalPoints += stats.totalPoints;
-        entry.passPoints += stats.passPoints;
-        entry.failPoints += stats.failPoints;
-      });
-
-      const statsHeaders = [
-        'STT',
-        'Nhom_Thiet_Bi',
-        'So_Luong_Bien_Ban',
-        'Bien_Ban_Dat',
-        'Bien_Ban_Khong_Dat',
-        'Tong_Diem_Do',
-        'Diem_Do_Dat',
-        'Diem_Do_Khong_Dat',
-        'Ty_Le_Dat_Diem_Do (%)'
-      ];
-      const statsRows = [statsHeaders];
-      Array.from(groupMap.values()).forEach((g, idx) => {
-        const rate = g.totalPoints > 0 ? ((g.passPoints / g.totalPoints) * 100).toFixed(2) : '100.00';
-        statsRows.push([
-          idx + 1,
-          g.group,
-          g.docCount,
-          g.docPass,
-          g.docFail,
-          g.totalPoints,
-          g.passPoints,
-          g.failPoints,
-          Number(rate)
-        ]);
-      });
-      const wsStats = XLSX.utils.aoa_to_sheet(statsRows);
-      wsStats['!cols'] = [
-        { wch: 6 }, { wch: 30 }, { wch: 19 }, { wch: 15 }, { wch: 19 },
-        { wch: 15 }, { wch: 14 }, { wch: 18 }, { wch: 22 }
-      ];
-      XLSX.utils.book_append_sheet(wb, wsStats, 'Thong_Ke_Theo_Loai_Thiet_Bi');
-
-      const suffix = filterMonth !== 'ALL' ? `_${filterMonth.replace('/', '-')}` : '';
-      const fileName = `Xuat_Hang_Loat_Bien_Ban_Rang_Dong${suffix}.xlsx`;
-      XLSX.writeFile(wb, fileName);
-      showToast(`Đã xuất file ${fileName} (${targetDocs.length} biên bản, 3 tab)!`, 'success');
+    /* ---------- XUẤT EXCEL HÀNG LOẠT: mỗi biên bản một sheet, đúng bố cục mẫu ---------- */
+    async function exportBatchExcelWorkbook() {
+      const filtered = getFilteredDocEntries().map((e) => e.doc);
+      await exportFormExcelForDocs(filtered.length > 0 ? filtered : documents);
     }
 
     /**
@@ -2667,6 +2551,7 @@
     }
 
     function buildContinuationHeaderHtml(doc) {
+      // Đã bỏ tiêu đề "BIÊN BẢN ... (Tiếp theo)" ở các trang sau
       return '';
     }
 
@@ -2965,6 +2850,447 @@
         showToast(`Đã lưu ${documents.length} biên bản vào trình duyệt!`, 'success');
       } catch (err) {
         showToast('Không thể lưu vào trình duyệt (bộ nhớ đầy hoặc bị chặn).', 'warning');
+      }
+    }
+
+    /* =========================================================================
+       9. XUẤT PDF & EXCEL THEO ĐÚNG MẪU BIÊN BẢN (CĂN CHỈNH TỰ ĐỘNG)
+       ========================================================================= */
+    const EXCEL_GRID_COLS = 40;
+    const EXCEL_COL_WIDTH = 2.6;
+    const EXCEL_RED = 'FFB91C1C';
+    const EXCEL_ROW_FILL = 'FFFEF2F2';
+
+    function getExportTargetDocs() {
+      const filteredDocs = getFilteredDocEntries().map((e) => e.doc);
+      const batchList = filteredDocs.length > 0 ? filteredDocs : documents;
+      return isBatchPreview ? batchList : [getActiveDoc()];
+    }
+
+    function getExportBaseName(docs) {
+      if (docs.length === 1) {
+        const safe = String(docs[0].fields.docNumber || 'BienBan').replace(/[^\w.-]+/g, '_');
+        return `Bien_Ban_${safe}`;
+      }
+      return `Bien_Ban_Hang_Loat_${docs.length}_BB`;
+    }
+
+    function saveBlobAsFile(blob, fileName) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    /* ---------- PDF: HTML các tờ A4 đã phân trang, dùng cho xuất PDF ---------- */
+    function buildExportSheetsHtml(docs) {
+      const parts = [];
+      docs.forEach((doc) => {
+        paginateSingleDocument(doc).forEach((p) => {
+          parts.push(`
+            <div class="a4-sheet">
+              <div class="a4-body">${p.bodyHtml}</div>
+              <div class="doc-footer">
+                <span>RÐ.QT14.BM 07 Ban hành lần 3</span>
+                <span>Trang ${p.pageIndex}/${p.totalPages}</span>
+              </div>
+            </div>
+          `);
+        });
+      });
+      return parts.join('');
+    }
+
+    /* ---------- PDF: dùng bộ máy in của trình duyệt để tạo PDF vector ----------
+       Text chọn/tìm được, bảng và đường kẻ được trình duyệt tự căn chỉnh chính xác,
+       không bị lệch như khi chụp ảnh màn hình. Hộp thoại in chọn "Lưu dưới dạng PDF". */
+    function exportDocumentPdf() {
+      const docs = getExportTargetDocs();
+      if (!docs.length) return;
+
+      const sheetsHtml = buildExportSheetsHtml(docs);
+      const styles = Array.from(document.querySelectorAll('style'))
+        .map((s) => s.outerHTML)
+        .join('');
+
+      const iframe = document.createElement('iframe');
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.style.cssText = 'position: fixed; right: 0; bottom: 0; width: 0; height: 0; border: 0; visibility: hidden;';
+      document.body.appendChild(iframe);
+
+      const idoc = iframe.contentDocument;
+      idoc.open();
+      idoc.write(`<!DOCTYPE html>
+        <html lang="vi">
+          <head>
+            <meta charset="UTF-8" />
+            <title>${escapeHtml(getExportBaseName(docs))}</title>
+            ${styles}
+            <style>
+              @page { size: A4 portrait; margin: 7mm 8mm 7mm 8mm; }
+              html, body { margin: 0 !important; padding: 0 !important; background: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+              .a4-sheet { width: 194mm !important; height: 282.5mm !important; margin: 0 !important; box-shadow: none !important; page-break-after: always; break-after: page; }
+              .a4-sheet:last-child { page-break-after: auto; break-after: auto; }
+              .std-table, .meas-table { width: 100% !important; table-layout: fixed !important; }
+              .ungridded-line, .meta-row-split { break-inside: avoid; }
+            </style>
+          </head>
+          <body style="margin: 0; background: #ffffff;">${sheetsHtml}</body>
+        </html>`);
+      idoc.close();
+
+      const triggerPrintDialog = () => {
+        const win = iframe.contentWindow;
+        win.focus();
+        win.print();
+        setTimeout(() => iframe.remove(), 1500);
+      };
+      // Chờ trình duyệt dựng xong bố cục trước khi mở hộp thoại in
+      if (idoc.readyState === 'complete') {
+        setTimeout(triggerPrintDialog, 300);
+      } else {
+        iframe.onload = () => setTimeout(triggerPrintDialog, 300);
+      }
+      showToast('Chọn "Lưu dưới dạng PDF" trong hộp thoại in.', 'info');
+    }
+
+    /* ---------- EXCEL: dựng lại đúng bố cục biên bản bằng ô gộp, viền, căn lề ---------- */
+    // Lưới 40 cột; mỗi bảng chia cột theo đúng tỉ lệ % trong bản HTML
+    function computeExcelSpans(pcts) {
+      const raw = pcts.map((p) => (p / 100) * EXCEL_GRID_COLS);
+      const spans = raw.map((x) => Math.floor(x));
+      let remain = EXCEL_GRID_COLS - spans.reduce((a, b) => a + b, 0);
+      const order = raw
+        .map((x, i) => ({ i, frac: x - Math.floor(x) }))
+        .sort((a, b) => b.frac - a.frac);
+      for (let k = 0; remain > 0; k++, remain--) {
+        spans[order[k % order.length].i]++;
+      }
+      return spans.map((s) => Math.max(1, s));
+    }
+
+    // Ước lượng số dòng để tự tăng chiều cao hàng (Excel không tự co giãn ô gộp)
+    function estimateExcelLines(text, widthUnits, fontSize) {
+      const charsPerLine = Math.max(3, Math.floor((widthUnits * EXCEL_COL_WIDTH * 7.5) / (fontSize * 0.6 * 4 / 3)));
+      return String(text ?? '')
+        .split('\n')
+        .reduce((sum, para) => sum + Math.max(1, Math.ceil(para.length / charsPerLine)), 0);
+    }
+
+    function writeExcelCell(ws, r, c1, c2, value, style = {}) {
+      if (c2 > c1) ws.mergeCells(r, c1, r, c2);
+      const size = style.size || 9;
+      for (let c = c1; c <= c2; c++) {
+        const target = ws.getCell(r, c);
+        if (style.border) {
+          target.border = {
+            top: { style: 'thin' }, left: { style: 'thin' },
+            bottom: { style: 'thin' }, right: { style: 'thin' }
+          };
+        }
+        if (style.fill) {
+          target.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: style.fill } };
+        }
+      }
+      const cell = ws.getCell(r, c1);
+      cell.value = value ?? '';
+      cell.font = {
+        name: 'Arial',
+        size,
+        bold: !!style.bold,
+        color: { argb: style.color || 'FF000000' }
+      };
+      cell.alignment = {
+        horizontal: style.h || 'left',
+        vertical: 'middle',
+        wrapText: true
+      };
+      return cell;
+    }
+
+    // segments: [{ c1, c2, value, style }] — trả về số hàng kế tiếp
+    function writeExcelRow(ws, r, segments, minHeight = 15) {
+      let height = minHeight;
+      segments.forEach((seg) => {
+        writeExcelCell(ws, r, seg.c1, seg.c2, seg.value, seg.style);
+        const size = (seg.style && seg.style.size) || 9;
+        const lines = estimateExcelLines(seg.value, seg.c2 - seg.c1 + 1, size);
+        height = Math.max(height, lines * size * 1.32 + 5);
+      });
+      ws.getRow(r).height = Math.ceil(height);
+      return r + 1;
+    }
+
+    function writeExcelTableRow(ws, r, spans, values, style = {}) {
+      let c = 1;
+      const segments = values.map((v, i) => {
+        const seg = {
+          c1: c,
+          c2: c + spans[i] - 1,
+          value: v,
+          style: {
+            ...style,
+            h: (style.aligns && style.aligns[i]) || 'center'
+          }
+        };
+        c += spans[i];
+        return seg;
+      });
+      return writeExcelRow(ws, r, segments, style.minHeight || 15);
+    }
+
+    function addExcelSpacer(ws, r, height) {
+      ws.getRow(r).height = height;
+      return r + 1;
+    }
+
+    function getMeasureHeaders(doc, sec) {
+      const compactModel = (doc.fields.deviceModel || '').replace(/\s+/g, '');
+      const primaryStdModel =
+        doc.standards && doc.standards[0] && doc.standards[0].model
+          ? doc.standards[0].model.trim()
+          : '';
+      const u = sec.unit ? `, ${sec.unit}` : '';
+      return [
+        `${sec.pointLabel || 'Điểm kiểm tra'}${u}`,
+        `Giá trị đo trên\n${compactModel || 'Thiết bị'}${u}`,
+        `Giá trị đo trên mẫu\n${primaryStdModel || 'Chuẩn'}${u}`,
+        `Sai số của thiết bị đo\nΔ${u}`,
+        `Sai số cho phép\n±[Δ]${u}`,
+        `Giá trị hiệu đính\n-Δ${u}`
+      ];
+    }
+
+    // Lấy logo (ảnh tải lên hoặc logo mặc định) để nhúng vào Excel
+    async function getLogoForExcel() {
+      try {
+        let src = insertedLogoSrc;
+        if (!src) {
+          const res = await fetch(RANG_DONG_HOME_LOGO_URL, { mode: 'cors' });
+          if (!res.ok) return null;
+          const blob = await res.blob();
+          src = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result));
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+        }
+        const m = /^data:image\/(png|jpe?g|gif);base64,/i.exec(src);
+        if (!m) return null; // SVG không nhúng được vào Excel
+        const size = await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
+          img.onerror = () => resolve(null);
+          img.src = src;
+        });
+        if (!size || !size.w || !size.h) return null;
+        const ext = m[1].toLowerCase().startsWith('jp') ? 'jpeg' : m[1].toLowerCase();
+        return { base64: src.split(',')[1], extension: ext, w: size.w, h: size.h };
+      } catch (err) {
+        return null; // không tải được logo (ví dụ bị chặn CORS) thì bỏ qua
+      }
+    }
+
+    function makeExcelSheetName(doc, used) {
+      const base = String(doc.fields.docNumber || 'BienBan')
+        .replace(/[\\/?*\[\]:]/g, '-')
+        .slice(0, 28) || 'BienBan';
+      let name = base;
+      let k = 2;
+      while (used.has(name.toLowerCase())) name = `${base}_${k++}`;
+      used.add(name.toLowerCase());
+      return name;
+    }
+
+    function buildExcelFormSheet(ws, doc, logo) {
+      const f = doc.fields;
+      ws.views = [{ showGridLines: false }];
+      for (let c = 1; c <= EXCEL_GRID_COLS; c++) {
+        ws.getColumn(c).width = EXCEL_COL_WIDTH;
+      }
+      Object.assign(ws.pageSetup, {
+        paperSize: 9,
+        orientation: 'portrait',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0,
+        horizontalCentered: true,
+        margins: { left: 0.31, right: 0.31, top: 0.28, bottom: 0.45, header: 0.2, footer: 0.2 }
+      });
+      ws.headerFooter.oddFooter = '&L&8RĐ.QT14.BM 07 Ban hành lần 3&R&8Trang &P/&N';
+
+      let r = 1;
+
+      // 1. Đầu trang: logo + đơn vị (trái) | thông tin công ty (phải)
+      for (let i = 0; i < 3; i++) ws.getRow(r + i).height = 18;
+      ws.getRow(r + 3).height = 16;
+      ws.mergeCells(r, 1, r + 2, 14);
+      writeExcelCell(ws, r + 3, 1, 14, f.subUnit, { h: 'center', size: 8.5 });
+      ws.mergeCells(r, 15, r + 3, EXCEL_GRID_COLS);
+      const companyCell = ws.getCell(r, 15);
+      companyCell.value = [
+        'CÔNG TY CỔ PHẦN BÓNG ĐÈN PHÍCH NƯỚC RẠNG ĐÔNG',
+        'Địa chỉ: 87-89, Hạ Đình, Thanh Xuân, Hà Nội',
+        'ĐT: 04-38584310/3858 4165    Fax: 04-38585038',
+        'E-mail: ralaco@hn.vnn.vn    Website: rangdongvn.com'
+      ].join('\n');
+      companyCell.font = { name: 'Arial', size: 8.7 };
+      companyCell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      if (logo) {
+        const targetH = 44;
+        let w = (logo.w * targetH) / logo.h;
+        let h = targetH;
+        if (w > 120) {
+          w = 120;
+          h = (logo.h * 120) / logo.w;
+        }
+        ws.addImage(logo.id, {
+          tl: { col: 3.5, row: r - 1 + 0.2 },
+          ext: { width: Math.round(w), height: Math.round(h) }
+        });
+      }
+      r += 4;
+
+      // 2. Tiêu đề
+      r = writeExcelRow(ws, r, [
+        { c1: 1, c2: EXCEL_GRID_COLS, value: 'BIÊN BẢN KIỂM TRA KỸ THUẬT', style: { bold: true, size: 11, h: 'center' } }
+      ], 20);
+      r = writeExcelRow(ws, r, [
+        { c1: 1, c2: EXCEL_GRID_COLS, value: `Số: ${f.docNumber ?? ''}`, style: { size: 9.3, h: 'center' } }
+      ], 16);
+
+      // 3. Khối thông tin hành chính
+      const metaPairs = [
+        ['Tên thiết bị:', f.deviceName, 'Ngày kiểm tra:', f.inspectDate],
+        ['Kiểu:', f.deviceModel, 'Đơn vị kiểm tra:', f.inspectUnit],
+        ['Số hiệu/mã hiệu:', f.serialCode, 'Nơi kiểm tra:', f.inspectPlace],
+        ['Cơ sở sản xuất:', f.manufacturer, 'Tình trạng thiết bị:', f.deviceCondition]
+      ];
+      metaPairs.forEach(([l1, v1, l2, v2]) => {
+        r = writeExcelRow(ws, r, [
+          { c1: 1, c2: 9, value: l1 },
+          { c1: 10, c2: 27, value: v1 },
+          { c1: 28, c2: EXCEL_GRID_COLS, value: `${l2} ${v2 ?? ''}` }
+        ]);
+      });
+      r = writeExcelRow(ws, r, [
+        { c1: 1, c2: EXCEL_GRID_COLS, value: `Điều kiện môi trường (nhiệt độ độ ẩm): ${formatEnvironmentString(f)}` }
+      ]);
+      [
+        ['Đặc tính kỹ thuật:', f.techSpecs],
+        ['Đơn vị sử dụng:', f.usingUnit],
+        ['Phương pháp kiểm tra:', f.inspectMethod],
+        ['Phương tiện kiểm tra:', f.inspectEquipment]
+      ].forEach(([label, val]) => {
+        r = writeExcelRow(ws, r, [
+          { c1: 1, c2: 10, value: label },
+          { c1: 11, c2: EXCEL_GRID_COLS, value: val }
+        ]);
+      });
+
+      // 4. Bảng chuẩn mẫu
+      r = addExcelSpacer(ws, r, 6);
+      const stdSpans = computeExcelSpans([17.5, 17.5, 14.5, 34, 16.5]);
+      r = writeExcelTableRow(ws, r, stdSpans,
+        ['Số hiệu/mã hiệu', 'Tên chuẩn mẫu', 'Kiểu', 'Cấp chính xác', 'Hạn Hiệu chuẩn'],
+        { bold: true, border: true, size: 8.5, minHeight: 16 }
+      );
+      (doc.standards || []).forEach((st) => {
+        r = writeExcelTableRow(ws, r, stdSpans,
+          [st.code, st.name, st.model, st.accuracy, st.dueDate],
+          { border: true, size: 8.5, aligns: ['center', 'left', 'center', 'left', 'center'] }
+        );
+      });
+
+      // 5. Kết quả kiểm tra
+      r = addExcelSpacer(ws, r, 6);
+      r = writeExcelRow(ws, r, [
+        { c1: 1, c2: EXCEL_GRID_COLS, value: 'KẾT QUẢ KIỂM TRA', style: { bold: true, size: 9.4, h: 'center' } }
+      ], 16);
+      [
+        ['1. Kiểm tra bên ngoài:', f.externalCheck],
+        ['2. Kiểm tra khả năng làm việc:', f.workingCheck]
+      ].forEach(([label, val]) => {
+        r = writeExcelRow(ws, r, [
+          { c1: 1, c2: 14, value: label },
+          { c1: 15, c2: EXCEL_GRID_COLS, value: val }
+        ]);
+      });
+      r = writeExcelRow(ws, r, [{ c1: 1, c2: EXCEL_GRID_COLS, value: '3. Kiểm tra các thông số đo lường:' }]);
+
+      // 6. Các bảng số liệu đo lường
+      const measSpans = computeExcelSpans([19, 15.5, 16.5, 16.5, 16.5, 16]);
+      (doc.sections || []).forEach((sec) => {
+        r = writeExcelRow(ws, r, [
+          { c1: 1, c2: 30, value: sec.title, style: { size: 8.9 } },
+          { c1: 31, c2: EXCEL_GRID_COLS, value: sec.tableNumber, style: { size: 8.9, h: 'right' } }
+        ], 16);
+        r = writeExcelTableRow(ws, r, measSpans, getMeasureHeaders(doc, sec),
+          { border: true, size: 8.6, minHeight: 16 }
+        );
+        const rows = sec.rows && sec.rows.length > 0
+          ? sec.rows
+          : [{ point: '', measured: '', standard: '', tolerance: '', formula: '', range: '', digit: '' }];
+        rows.forEach((row) => {
+          const calc = evaluateMeasurementRow(row);
+          const values = [row.point, row.measured, row.standard, calc.deltaStr, calc.tolDisplay, calc.corrStr];
+          const style = calc.isOutOfSpec
+            ? { border: true, size: 8.6, bold: true, color: EXCEL_RED, fill: EXCEL_ROW_FILL, minHeight: 16 }
+            : { border: true, size: 8.6, minHeight: 16 };
+          r = writeExcelTableRow(ws, r, measSpans, values, style);
+        });
+        r = addExcelSpacer(ws, r, 4);
+      });
+
+      // 7. Kết luận & chữ ký
+      r = addExcelSpacer(ws, r, 4);
+      r = writeExcelRow(ws, r, [
+        { c1: 1, c2: EXCEL_GRID_COLS, value: `Kết luận: ${f.conclusion ?? ''}`, style: { size: 9 } }
+      ]);
+      const sigSpans = computeExcelSpans([34, 32, 34]);
+      r = writeExcelTableRow(ws, r, sigSpans, [f.leftSignerRole, '', f.rightSignerRole], { size: 9.2 });
+      r = writeExcelTableRow(ws, r, sigSpans, ['', '', ''], { size: 9.2, minHeight: 27 });
+      writeExcelTableRow(ws, r, sigSpans, [f.leftSignerName, '', f.rightSignerName], { size: 9.2 });
+    }
+
+    async function exportFormExcel() {
+      await exportFormExcelForDocs(getExportTargetDocs());
+    }
+
+    async function exportFormExcelForDocs(docs) {
+      if (typeof ExcelJS === 'undefined') {
+        showToast('Thư viện Excel chưa tải xong, vui lòng kiểm tra kết nối mạng.', 'warning');
+        return;
+      }
+      if (!docs || !docs.length) return;
+      showToast('Đang tạo file Excel, vui lòng chờ...', 'info');
+      try {
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'Rạng Đông';
+        wb.created = new Date();
+        const logo = await getLogoForExcel();
+        if (logo) {
+          logo.id = wb.addImage({ base64: logo.base64, extension: logo.extension });
+        }
+        const usedNames = new Set();
+        docs.forEach((doc) => {
+          const ws = wb.addWorksheet(makeExcelSheetName(doc, usedNames));
+          buildExcelFormSheet(ws, doc, logo);
+        });
+        const buffer = await wb.xlsx.writeBuffer();
+        saveBlobAsFile(
+          new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+          `${getExportBaseName(docs)}.xlsx`
+        );
+        showToast(`Đã xuất ${docs.length} biên bản ra Excel!`, 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Không thể xuất Excel. Vui lòng thử lại.', 'warning');
       }
     }
 
