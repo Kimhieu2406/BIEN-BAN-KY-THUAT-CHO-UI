@@ -370,7 +370,7 @@
 
   <!-- BỐ CỤC CHÍNH 2 CỘT: NHẬP LIỆU & XEM TRƯỚC A4 -->
   <main id="app-layout" class="flex-1 flex flex-col lg:flex-row">
-    <section class="no-print w-full lg:w-[460px] xl:w-[500px] bg-white border-r border-slate-200 flex flex-col lg:h-[calc(100vh-52px)] shrink-0">
+    <section id="info-sidebar" class="no-print w-full lg:w-[460px] xl:w-[500px] bg-white border-r border-slate-200 flex flex-col lg:h-[calc(100vh-52px)] shrink-0">
       <!-- KHU VỰC QUẢN LÝ DANH SÁCH BIÊN BẢN, BỘ LỌC & CHẾ ĐỘ IN HÀNG LOẠT -->
       <div class="bg-slate-50 border-b border-slate-200 p-3 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -3447,6 +3447,71 @@
         showToast('Không thể xuất Excel. Vui lòng thử lại.', 'warning');
       }
     }
+
+    /* =========================================================================
+       11. KÉO THẢ FILE VÀO THANH THÔNG TIN
+       - Kéo ảnh (PNG/JPG/GIF/SVG) vào thanh: đặt làm logo công ty
+       - Kéo file .xlsx / .xls / .csv vào thanh: nạp thông số đo (theo chế độ đã chọn ở tab Bảng đo)
+       ========================================================================= */
+    (function setupSidebarDragDrop() {
+      const sidebar = document.getElementById('info-sidebar');
+      if (!sidebar) return;
+      let dragDepth = 0;
+
+      const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+
+      // Chặn trình duyệt tự mở file khi thả ra ngoài vùng thanh thông tin
+      window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+      window.addEventListener('drop', (e) => { if (hasFiles(e)) e.preventDefault(); });
+
+      sidebar.addEventListener('dragenter', (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        dragDepth++;
+        sidebar.style.outline = '3px dashed #2563eb';
+        sidebar.style.outlineOffset = '-6px';
+      });
+      sidebar.addEventListener('dragover', (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+      });
+      sidebar.addEventListener('dragleave', (e) => {
+        if (!hasFiles(e)) return;
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0) {
+          sidebar.style.outline = '';
+          sidebar.style.outlineOffset = '';
+        }
+      });
+      sidebar.addEventListener('drop', (e) => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        dragDepth = 0;
+        sidebar.style.outline = '';
+        sidebar.style.outlineOffset = '';
+
+        const files = Array.from(e.dataTransfer.files || []);
+        if (files.length === 0) return;
+        const file = files[0];
+        const name = (file.name || '').toLowerCase();
+
+        if (file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            insertedLogoSrc = String(ev.target.result || '');
+            renderLogoThumbnail();
+            renderPreviewSheets();
+            showToast('Đã đặt logo từ file kéo thả!', 'success');
+          };
+          reader.readAsDataURL(file);
+        } else if (/\.(xlsx|xls|csv)$/.test(name)) {
+          handleMeasurementUpload({ target: { files: [file], value: '' } });
+        } else {
+          showToast('Chỉ nhận file ảnh (logo) hoặc file Excel/CSV (thông số đo).', 'warning');
+        }
+      });
+    })();
 
     function triggerPrint() {
       renderPreviewSheets();
